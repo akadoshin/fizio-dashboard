@@ -155,15 +155,17 @@ export default function Dashboard() {
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
 
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div style={{ display: "flex", flexDirection: "column", gap: 20, height: "100%" }}>
       {/* Subtitle */}
-      <p className="text-[13px]" style={{ color: "var(--color-muted)" }}>
+      <p className="text-[13px] flex-shrink-0" style={{ color: "var(--color-muted)" }}>
         Domingo, 1 de marzo de 2026 — Vista en tiempo real
       </p>
 
       {/* ── Stat cards grid ── */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-
+      <div
+        className="flex-shrink-0"
+        style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}
+      >
         {/* Total miembros */}
         <StatCard
           icon={Users}
@@ -225,12 +227,19 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* ── Chart + Churn list ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
+      {/* ── Chart + Churn list — fills remaining space ── */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 360px",
+          gap: 16,
+          flex: 1,
+          minHeight: 0,
+        }}
+      >
         {/* Attendance BarChart */}
-        <div className="lg:col-span-2 card">
-          <div className="flex items-start justify-between mb-5">
+        <div className="card" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
+          <div className="flex items-start justify-between mb-5 flex-shrink-0">
             <div>
               <h2 className="text-[14px] font-semibold" style={{ color: "var(--color-text)" }}>
                 Asistencia por hora
@@ -246,54 +255,56 @@ export default function Dashboard() {
               En vivo
             </span>
           </div>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart
-              data={mockStats.attendanceByHour}
-              barSize={24}
-              margin={{ top: 0, right: 4, left: -24, bottom: 0 }}
-            >
-              <CartesianGrid
-                vertical={false}
-                strokeDasharray="3 3"
-                stroke="rgba(255,255,255,0.04)"
-              />
-              <XAxis
-                dataKey="hour"
-                stroke="var(--color-muted)"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-              />
-              <YAxis
-                stroke="var(--color-muted)"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                content={<CustomTooltip />}
-                cursor={{ fill: "rgba(255,255,255,0.03)" }}
-              />
-              <Bar
-                dataKey="count"
-                radius={[4, 4, 0, 0]}
-                onMouseEnter={(_, index) => setHoveredBar(index)}
-                onMouseLeave={() => setHoveredBar(null)}
+          <div style={{ flex: 1, minHeight: 0 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={mockStats.attendanceByHour}
+                barSize={24}
+                margin={{ top: 0, right: 4, left: -24, bottom: 0 }}
               >
-                {mockStats.attendanceByHour.map((_, index) => (
-                  <Cell
-                    key={index}
-                    fill={hoveredBar === index ? "var(--color-accent)" : "#1e2a3a"}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+                <CartesianGrid
+                  vertical={false}
+                  strokeDasharray="3 3"
+                  stroke="rgba(255,255,255,0.04)"
+                />
+                <XAxis
+                  dataKey="hour"
+                  stroke="var(--color-muted)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  stroke="var(--color-muted)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip
+                  content={<CustomTooltip />}
+                  cursor={{ fill: "rgba(255,255,255,0.03)" }}
+                />
+                <Bar
+                  dataKey="count"
+                  radius={[4, 4, 0, 0]}
+                  onMouseEnter={(_, index) => setHoveredBar(index)}
+                  onMouseLeave={() => setHoveredBar(null)}
+                >
+                  {mockStats.attendanceByHour.map((_, index) => (
+                    <Cell
+                      key={index}
+                      fill={hoveredBar === index ? "var(--color-accent)" : "#1e2a3a"}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
         {/* Churn alerts list */}
-        <div className="card flex flex-col">
-          <div className="flex items-center gap-2 mb-4">
+        <div className="card" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
+          <div className="flex items-center gap-2 mb-4 flex-shrink-0">
             <h2 className="text-[14px] font-semibold" style={{ color: "var(--color-text)" }}>
               En riesgo de cancelar
             </h2>
@@ -304,7 +315,7 @@ export default function Dashboard() {
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto space-y-1.5">
+          <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
             {churnAlertList.map((a) => {
               const color = nameColor(a.name);
               const ini = initials(a.name);
@@ -335,7 +346,7 @@ export default function Dashboard() {
                     href={`https://wa.me/${a.phone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(a.name.split(" ")[0])}%2C%20te%20extra%C3%B1amos%20en%20el%20gym.`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] font-medium px-2 py-1 rounded transition-all"
+                    className="text-[11px] font-medium px-2 py-1 rounded transition-all flex-shrink-0"
                     style={{
                       background: isUrgent ? "rgba(255,77,109,0.1)" : "rgba(255,179,71,0.1)",
                       color: isUrgent ? "var(--color-danger)" : "var(--color-warning)",
@@ -351,7 +362,7 @@ export default function Dashboard() {
 
           <a
             href="/members"
-            className="mt-4 text-[12px] font-medium text-center block"
+            className="mt-4 text-[12px] font-medium text-center block flex-shrink-0"
             style={{ color: "var(--color-accent)" }}
           >
             Ver todos →

@@ -168,8 +168,12 @@ export default function Layout() {
 
         {/* Page content */}
         <main
-          className="flex-1 overflow-auto p-8"
-          style={{ backgroundColor: "var(--color-bg)" }}
+          className="flex-1 overflow-hidden p-8"
+          style={{
+            backgroundColor: "var(--color-bg)",
+            display: "flex",
+            flexDirection: "column",
+          }}
         >
           <Outlet />
         </main>

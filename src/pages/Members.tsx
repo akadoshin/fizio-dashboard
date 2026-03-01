@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, MessageSquare } from "lucide-react";
+import { Search, MessageSquare, ChevronUp, ChevronDown as ChevronDownIcon } from "lucide-react";
 
 type Risk = "ACTIVO" | "EN_RIESGO" | "INACTIVO";
 
@@ -65,6 +65,8 @@ function riskColor(score: number): string {
 }
 
 type FilterTab = "todos" | "activos" | "en_riesgo" | "inactivos";
+type SortKey = "name" | "lastAccessDays" | "visitsThisMonth" | "riskScore" | "membership";
+type SortDir = "asc" | "desc";
 
 const TABS: { key: FilterTab; label: string; risk: Risk | null }[] = [
   { key: "todos",     label: "Todos",    risk: null },
@@ -79,27 +81,76 @@ const MEMBERSHIP_BADGE: Record<string, { bg: string; color: string }> = {
   Básico:   { bg: "rgba(255,255,255,0.06)", color: "#9090a8" },
 };
 
+function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
+  if (col !== sortKey) {
+    return (
+      <span style={{ opacity: 0.25, marginLeft: 4 }}>
+        <ChevronDownIcon size={12} />
+      </span>
+    );
+  }
+  return sortDir === "asc"
+    ? <ChevronUp size={12} style={{ marginLeft: 4, color: "var(--color-accent)" }} />
+    : <ChevronDownIcon size={12} style={{ marginLeft: 4, color: "var(--color-accent)" }} />;
+}
+
 export default function Members() {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<FilterTab>("todos");
+  const [sortKey, setSortKey] = useState<SortKey>("riskScore");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   const activeRisk = TABS.find((t) => t.key === tab)?.risk ?? null;
 
-  const filtered = MEMBERS.filter((m) => {
-    const q = search.toLowerCase();
-    const matchSearch = m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q);
-    const matchTab = activeRisk === null || m.risk === activeRisk;
-    return matchSearch && matchTab;
-  });
+  const filtered = MEMBERS
+    .filter((m) => {
+      const q = search.toLowerCase();
+      const matchSearch = m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q);
+      const matchTab = activeRisk === null || m.risk === activeRisk;
+      return matchSearch && matchTab;
+    })
+    .sort((a, b) => {
+      let av: any = a[sortKey];
+      let bv: any = b[sortKey];
+      if (typeof av === "string") av = av.toLowerCase();
+      if (typeof bv === "string") bv = bv.toLowerCase();
+      if (av < bv) return sortDir === "asc" ? -1 : 1;
+      if (av > bv) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
+
+  function handleSort(key: SortKey) {
+    if (key === sortKey) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  }
+
+  function ThCell({ label, col }: { label: string; col: SortKey }) {
+    return (
+      <th
+        onClick={() => handleSort(col)}
+        style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
+      >
+        <span style={{ display: "inline-flex", alignItems: "center" }}>
+          {label}
+          <SortIcon col={col} sortKey={sortKey} sortDir={sortDir} />
+        </span>
+      </th>
+    );
+  }
 
   return (
-    <div className="space-y-6 max-w-6xl">
-      <p className="text-[13px]" style={{ color: "var(--color-muted)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, height: "100%" }}>
+      {/* subtitle + count */}
+      <p className="text-[13px] flex-shrink-0" style={{ color: "var(--color-muted)" }}>
         {MEMBERS.length} miembros registrados
       </p>
 
       {/* ── Filters row ── */}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex items-center gap-3 flex-wrap flex-shrink-0">
         {/* Search */}
         <div className="search-input-wrap">
           <Search size={14} style={{ color: "var(--color-muted)", flexShrink: 0 }} />
@@ -129,12 +180,20 @@ export default function Members() {
             );
           })}
         </div>
+
+        {/* Result count */}
+        <span className="text-[12px] ml-auto" style={{ color: "var(--color-muted)" }}>
+          Mostrando <strong style={{ color: "var(--color-text)" }}>{filtered.length}</strong> de {MEMBERS.length} miembros
+        </span>
       </div>
 
-      {/* ── Table ── */}
+      {/* ── Table — scrollable, fills remaining space ── */}
       <div
-        className="rounded-xl overflow-hidden"
         style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: "auto",
+          borderRadius: 12,
           background: "var(--color-surface)",
           border: "1px solid var(--color-border)",
         }}
@@ -142,11 +201,11 @@ export default function Members() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Miembro</th>
-              <th>Membresía</th>
-              <th>Última visita</th>
-              <th>Visitas / mes</th>
-              <th>Risk Score</th>
+              <ThCell label="Miembro" col="name" />
+              <ThCell label="Membresía" col="membership" />
+              <ThCell label="Última visita" col="lastAccessDays" />
+              <ThCell label="Visitas / mes" col="visitsThisMonth" />
+              <ThCell label="Risk Score" col="riskScore" />
               <th>Acción</th>
             </tr>
           </thead>

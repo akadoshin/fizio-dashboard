@@ -118,7 +118,7 @@ export default function Machines() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, height: "100%" }}>
       {/* ── Page header ── */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
@@ -163,7 +163,7 @@ export default function Machines() {
       </div>
 
       {/* ── Filter chips ── */}
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-2 flex-wrap flex-shrink-0">
         {(["TODAS", "LIBRE", "OCUPADA", "EN_COLA"] as const).map((f) => (
           <button
             key={f}
@@ -176,7 +176,10 @@ export default function Machines() {
         ))}
       </div>
 
-      {/* ── Machine grid ── */}
+      {/* ── Machine grid — scrollable ── */}
+      <div
+        style={{ flex: 1, overflowY: "auto", minHeight: 0 }}
+      >
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         {filtered.map((m) => {
           const Icon = m.icon;
@@ -245,13 +248,16 @@ export default function Machines() {
               </div>
 
               {/* Detail */}
-              <div className="text-center text-[11px]" style={{ color: "var(--color-muted)" }}>
+              <div className="text-[11px]" style={{ color: "var(--color-muted)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                 {m.status === "OCUPADA" && (
-                  <span>{m.user} · hace {m.usedSince}m</span>
+                  <>
+                    <span className="pulse-dot" />
+                    <span>{m.user} · hace {m.usedSince}m</span>
+                  </>
                 )}
                 {m.status === "EN_COLA" && (
                   <span style={{ color: "var(--color-warning)" }}>
-                    {m.queue} esperando
+                    ⏳ {m.queue} esperando
                   </span>
                 )}
                 {m.status === "LIBRE" && (
@@ -262,6 +268,7 @@ export default function Machines() {
           );
         })}
       </div>
+      </div>{/* end scrollable wrapper */}
 
       {/* ── Modal ── */}
       {modal && (

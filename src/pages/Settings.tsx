@@ -31,7 +31,7 @@ function Field({ label, value }: { label: string; value: string }) {
 export default function Settings() {
   const { gymInfo, currentUser } = useStore();
   return (
-    <div className="space-y-5 max-w-2xl">
+    <div className="space-y-5 max-w-2xl overflow-y-auto" style={{ height: "100%" }}>
       <p className="text-sm" style={{ color: DIM }}>Configuración del gimnasio y cuenta de administrador</p>
 
       <Section title="Información del Gimnasio" icon={Building2}>

@@ -97,11 +97,11 @@ const BarTooltip = ({ active, payload, label }: any) => {
 
 export default function Analytics() {
   return (
-    <div className="space-y-6 max-w-7xl">
-      <p className="text-sm" style={{ color: DIM }}>Últimos 6 meses · Datos actualizados al 1 mar 2026</p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 20, height: "100%", overflowY: "auto" }}>
+      <p className="text-sm flex-shrink-0" style={{ color: DIM }}>Últimos 6 meses · Datos actualizados al 1 mar 2026</p>
 
       {/* KPI row */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-4 gap-4 flex-shrink-0">
         {kpis.map((k) => (
           <div
             key={k.label}
