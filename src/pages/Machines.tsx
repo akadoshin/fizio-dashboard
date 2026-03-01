@@ -1,120 +1,232 @@
-import { useState } from "react";
-import { Dumbbell, Users, AlertCircle, CheckCircle, Clock } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import {
+  Dumbbell,
+  Bike,
+  Activity,
+  Waves,
+  StretchHorizontal,
+  Zap,
+  RefreshCw,
+} from "lucide-react";
 
-const CARD_BG = "#13131a";
-const BORDER = "#1e1e2e";
+const CARD = "#1a1a26";
+const BORDER = "rgba(255,255,255,0.06)";
+const DIM = "#5c5c78";
+const TEXT = "#e8e8f0";
 
-type MachineStatus = "free" | "busy" | "reserved" | "maintenance";
+type Status = "LIBRE" | "OCUPADA" | "EN_COLA";
 
 interface Machine {
-  id: string;
+  id: number;
   name: string;
   type: string;
-  status: MachineStatus;
-  currentUser?: string;
-  queueLength: number;
-  lastUsed: string;
+  icon: React.ElementType;
+  status: Status;
+  user?: string;
+  usedSince?: number; // minutes ago
+  queue?: number;
 }
 
-const machines: Machine[] = [
-  { id: "1", name: "Treadmill A1", type: "Cardio", status: "busy", currentUser: "Luis H.", queueLength: 2, lastUsed: "Now" },
-  { id: "2", name: "Treadmill A2", type: "Cardio", status: "free", queueLength: 0, lastUsed: "5 min ago" },
-  { id: "3", name: "Chest Press Pro", type: "Strength", status: "reserved", currentUser: "Maria G.", queueLength: 1, lastUsed: "2 min ago" },
-  { id: "4", name: "Lat Pulldown", type: "Strength", status: "free", queueLength: 0, lastUsed: "12 min ago" },
-  { id: "5", name: "Leg Press X3", type: "Strength", status: "busy", currentUser: "Carlos P.", queueLength: 3, lastUsed: "Now" },
-  { id: "6", name: "Rowing Machine", type: "Cardio", status: "maintenance", queueLength: 0, lastUsed: "Yesterday" },
-  { id: "7", name: "Cable Crossover", type: "Functional", status: "free", queueLength: 0, lastUsed: "8 min ago" },
-  { id: "8", name: "Smith Machine", type: "Strength", status: "busy", currentUser: "Ana R.", queueLength: 1, lastUsed: "Now" },
+const MACHINE_TEMPLATES: Omit<Machine, "status" | "user" | "usedSince" | "queue">[] = [
+  { id: 1, name: "Caminadora A1", type: "Cardio", icon: Activity },
+  { id: 2, name: "Caminadora A2", type: "Cardio", icon: Activity },
+  { id: 3, name: "Bicicleta B1", type: "Cardio", icon: Bike },
+  { id: 4, name: "Bicicleta B2", type: "Cardio", icon: Bike },
+  { id: 5, name: "Press Pecho", type: "Fuerza", icon: Dumbbell },
+  { id: 6, name: "Jalón al Pecho", type: "Fuerza", icon: Dumbbell },
+  { id: 7, name: "Prensa de Pierna", type: "Fuerza", icon: Dumbbell },
+  { id: 8, name: "Remo Machine", type: "Cardio", icon: Waves },
+  { id: 9, name: "Smith Machine", type: "Fuerza", icon: StretchHorizontal },
+  { id: 10, name: "Cable Cruce", type: "Funcional", icon: Zap },
+  { id: 11, name: "Elíptica E1", type: "Cardio", icon: Activity },
+  { id: 12, name: "Hip Thrust", type: "Fuerza", icon: Dumbbell },
 ];
 
-const statusConfig: Record<MachineStatus, { label: string; color: string; bg: string; icon: React.FC<any> }> = {
-  free: { label: "Free", color: "#00e5a0", bg: "#00e5a015", icon: CheckCircle },
-  busy: { label: "In Use", color: "#3b82f6", bg: "#3b82f615", icon: Users },
-  reserved: { label: "Reserved", color: "#f59e0b", bg: "#f59e0b15", icon: Clock },
-  maintenance: { label: "Maintenance", color: "#ef4444", bg: "#ef444415", icon: AlertCircle },
+const FAKE_USERS = [
+  "Luis H.", "María G.", "Carlos P.", "Ana R.", "Pedro T.",
+  "Sofía M.", "Diego F.", "Laura C.", "Miguel Á.", "Valeria S.",
+];
+
+function randomStatus(): Status {
+  const r = Math.random();
+  if (r < 0.4) return "OCUPADA";
+  if (r < 0.55) return "EN_COLA";
+  return "LIBRE";
+}
+
+function generateMachines(): Machine[] {
+  return MACHINE_TEMPLATES.map((t) => {
+    const status = randomStatus();
+    return {
+      ...t,
+      status,
+      user: status !== "LIBRE" ? FAKE_USERS[Math.floor(Math.random() * FAKE_USERS.length)] : undefined,
+      usedSince: status === "OCUPADA" ? Math.floor(Math.random() * 45) + 1 : undefined,
+      queue: status === "EN_COLA" ? Math.floor(Math.random() * 4) + 1 : undefined,
+    };
+  });
+}
+
+const STATUS_CFG: Record<Status, { label: string; color: string; bg: string }> = {
+  LIBRE: { label: "LIBRE", color: "#00e5a0", bg: "#00e5a018" },
+  OCUPADA: { label: "OCUPADA", color: "#ef4444", bg: "#ef444418" },
+  EN_COLA: { label: "EN COLA", color: "#f59e0b", bg: "#f59e0b18" },
 };
 
 export default function Machines() {
-  const [filter, setFilter] = useState<MachineStatus | "all">("all");
+  const [machines, setMachines] = useState<Machine[]>(generateMachines);
+  const [filter, setFilter] = useState<Status | "TODAS">("TODAS");
+  const [countdown, setCountdown] = useState(10);
 
-  const filtered = filter === "all" ? machines : machines.filter((m) => m.status === filter);
+  const refresh = useCallback(() => {
+    setMachines(generateMachines());
+    setCountdown(10);
+  }, []);
+
+  /* auto-refresh every 10s */
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown((c) => {
+        if (c <= 1) {
+          setMachines(generateMachines());
+          return 10;
+        }
+        return c - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const counts = {
-    free: machines.filter((m) => m.status === "free").length,
-    busy: machines.filter((m) => m.status === "busy").length,
-    reserved: machines.filter((m) => m.status === "reserved").length,
-    maintenance: machines.filter((m) => m.status === "maintenance").length,
+    TODAS: machines.length,
+    LIBRE: machines.filter((m) => m.status === "LIBRE").length,
+    OCUPADA: machines.filter((m) => m.status === "OCUPADA").length,
+    EN_COLA: machines.filter((m) => m.status === "EN_COLA").length,
   };
 
+  const filtered = filter === "TODAS" ? machines : machines.filter((m) => m.status === filter);
+
+  const filters: (Status | "TODAS")[] = ["TODAS", "LIBRE", "OCUPADA", "EN_COLA"];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-6xl">
+      {/* Header row */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Machines</h1>
-          <p style={{ color: "#64748b" }}>{machines.length} machines registered</p>
-        </div>
+        <p className="text-sm" style={{ color: DIM }}>
+          {machines.length} máquinas — actualiza en {countdown}s
+        </p>
+        <button
+          onClick={refresh}
+          className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded border transition-all hover:bg-white/5"
+          style={{ borderColor: BORDER, color: DIM }}
+        >
+          <RefreshCw size={13} />
+          Actualizar ahora
+        </button>
       </div>
 
-      {/* Status filter chips */}
-      <div className="flex gap-2">
-        {(["all", "free", "busy", "reserved", "maintenance"] as const).map((s) => (
-          <button
-            key={s}
-            onClick={() => setFilter(s)}
-            className="px-3 py-1.5 rounded-full text-sm font-medium transition-all"
-            style={
-              filter === s
-                ? { backgroundColor: "#00e5a0", color: "#0f0f14" }
-                : { backgroundColor: "#1e1e2e", color: "#94a3b8" }
-            }
-          >
-            {s === "all" ? `All (${machines.length})` : `${s} (${counts[s]})`}
-          </button>
-        ))}
+      {/* Summary pills */}
+      <div className="flex gap-2 flex-wrap">
+        {filters.map((f) => {
+          const cfg = f === "TODAS" ? null : STATUS_CFG[f as Status];
+          const active = filter === f;
+          return (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className="px-3 py-1.5 rounded text-xs font-semibold tracking-wide transition-all"
+              style={
+                active
+                  ? {
+                      backgroundColor: cfg?.color ?? "#00e5a0",
+                      color: "#0a0a0f",
+                    }
+                  : {
+                      backgroundColor: cfg?.bg ?? "rgba(255,255,255,0.05)",
+                      color: cfg?.color ?? TEXT,
+                      border: `1px solid ${BORDER}`,
+                    }
+              }
+            >
+              {f} ({counts[f as keyof typeof counts]})
+            </button>
+          );
+        })}
       </div>
 
       {/* Machine grid */}
-      <div className="grid grid-cols-2 gap-4">
-        {filtered.map((machine) => {
-          const cfg = statusConfig[machine.status];
-          const StatusIcon = cfg.icon;
+      <div className="grid grid-cols-3 gap-4">
+        {filtered.map((m) => {
+          const cfg = STATUS_CFG[m.status];
+          const Icon = m.icon;
           return (
             <div
-              key={machine.id}
-              className="rounded-xl p-5 border flex items-start justify-between"
-              style={{ backgroundColor: CARD_BG, borderColor: BORDER }}
+              key={m.id}
+              className="rounded border p-4 flex flex-col gap-3 transition-all"
+              style={{ backgroundColor: CARD, borderColor: BORDER }}
             >
-              <div className="flex items-start gap-4">
-                <div
-                  className="p-3 rounded-xl"
-                  style={{ backgroundColor: cfg.bg }}
-                >
-                  <Dumbbell size={20} style={{ color: cfg.color }} />
-                </div>
-                <div>
-                  <div className="text-white font-semibold">{machine.name}</div>
-                  <div className="text-xs" style={{ color: "#64748b" }}>
-                    {machine.type}
+              {/* Top row */}
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded" style={{ backgroundColor: cfg.bg }}>
+                    <Icon size={18} style={{ color: cfg.color }} />
                   </div>
-                  {machine.currentUser && (
-                    <div className="text-xs mt-1" style={{ color: "#94a3b8" }}>
-                      👤 {machine.currentUser}
+                  <div>
+                    <div className="text-sm font-semibold" style={{ color: TEXT }}>
+                      {m.name}
                     </div>
-                  )}
-                  {machine.queueLength > 0 && (
-                    <div className="text-xs mt-0.5" style={{ color: "#64748b" }}>
-                      {machine.queueLength} in queue
+                    <div className="text-xs" style={{ color: DIM }}>
+                      {m.type}
                     </div>
-                  )}
+                  </div>
                 </div>
+                <span
+                  className="text-xs font-bold px-2 py-0.5 rounded tracking-wide"
+                  style={{ backgroundColor: cfg.bg, color: cfg.color }}
+                >
+                  {cfg.label}
+                </span>
               </div>
-              <div
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                style={{ backgroundColor: cfg.bg, color: cfg.color }}
-              >
-                <StatusIcon size={12} />
-                {cfg.label}
-              </div>
+
+              {/* Detail */}
+              {m.status === "OCUPADA" && m.user && (
+                <div className="text-xs" style={{ color: DIM }}>
+                  <span style={{ color: "#9090a8" }}>👤 {m.user}</span>
+                  {" · "}
+                  <span>desde hace {m.usedSince} min</span>
+                </div>
+              )}
+              {m.status === "EN_COLA" && (
+                <div className="text-xs" style={{ color: DIM }}>
+                  <span style={{ color: "#f59e0b" }}>👤 {m.user}</span>
+                  {" · "}
+                  <span>{m.queue} persona{(m.queue ?? 0) > 1 ? "s" : ""} en cola</span>
+                </div>
+              )}
+              {m.status === "LIBRE" && (
+                <div className="text-xs" style={{ color: DIM }}>
+                  Disponible ahora
+                </div>
+              )}
+
+              {/* Liberar button */}
+              {m.status !== "LIBRE" && (
+                <button
+                  onClick={() => {
+                    setMachines((prev) =>
+                      prev.map((x) =>
+                        x.id === m.id
+                          ? { ...x, status: "LIBRE", user: undefined, usedSince: undefined, queue: undefined }
+                          : x
+                      )
+                    );
+                  }}
+                  className="text-xs px-3 py-1.5 rounded border transition-all hover:bg-white/5 self-start"
+                  style={{ borderColor: BORDER, color: "#9090a8" }}
+                >
+                  Liberar
+                </button>
+              )}
             </div>
           );
         })}

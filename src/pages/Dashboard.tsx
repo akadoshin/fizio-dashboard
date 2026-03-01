@@ -1,7 +1,7 @@
-import { Users, Dumbbell, TrendingDown, Activity } from "lucide-react";
+import { Users, Dumbbell, TrendingDown, Shield, AlertTriangle } from "lucide-react";
 import {
-  LineChart,
-  Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   Tooltip,
@@ -9,127 +9,295 @@ import {
   CartesianGrid,
 } from "recharts";
 
+/* ─── Colors ─── */
 const ACCENT = "#00e5a0";
-const CARD_BG = "#13131a";
-const BORDER = "#1e1e2e";
+const CARD = "#1a1a26";
+const BORDER = "rgba(255,255,255,0.06)";
+const DIM = "#5c5c78";
+const TEXT = "#e8e8f0";
 
-const stats = [
-  { label: "Active Members", value: "247", delta: "+12", icon: Users, color: "#00e5a0" },
-  { label: "Machines Occupied", value: "18/32", delta: "56%", icon: Dumbbell, color: "#3b82f6" },
-  { label: "Churn Risk", value: "23", delta: "High risk", icon: TrendingDown, color: "#f59e0b" },
-  { label: "Sessions Today", value: "89", delta: "+5%", icon: Activity, color: "#a855f7" },
+/* ─── Mock data ─── */
+const mockStats = {
+  activeToday: 47,
+  totalMembers: 213,
+  machinesBusy: 8,
+  totalMachines: 15,
+  retentionRate: 78,
+  churnAlerts: 12,
+  attendanceByHour: [
+    { hour: "6am", count: 12 },
+    { hour: "7am", count: 28 },
+    { hour: "8am", count: 35 },
+    { hour: "12pm", count: 41 },
+    { hour: "1pm", count: 38 },
+    { hour: "5pm", count: 29 },
+    { hour: "6pm", count: 47 },
+    { hour: "7pm", count: 52 },
+    { hour: "8pm", count: 43 },
+    { hour: "9pm", count: 21 },
+  ],
+};
+
+const churnAlertList = [
+  { name: "Carlos Mendoza", lastVisit: 21, email: "carlos.m@gmail.com" },
+  { name: "Patricia Soto", lastVisit: 18, email: "pat.soto@gmail.com" },
+  { name: "Roberto Luna", lastVisit: 15, email: "rluna@hotmail.com" },
+  { name: "Valeria Torres", lastVisit: 14, email: "vtorres@gmail.com" },
+  { name: "Andrés Blanco", lastVisit: 12, email: "ablanco@yahoo.com" },
+  { name: "Carolina Ríos", lastVisit: 10, email: "crios@gmail.com" },
+  { name: "Fernando Díaz", lastVisit: 9, email: "fdiaz@gmail.com" },
+  { name: "Lucía Vargas", lastVisit: 8, email: "lvargas@gmail.com" },
 ];
 
-const activityData = [
-  { time: "6am", members: 12 },
-  { time: "8am", members: 45 },
-  { time: "10am", members: 38 },
-  { time: "12pm", members: 22 },
-  { time: "2pm", members: 18 },
-  { time: "4pm", members: 35 },
-  { time: "6pm", members: 67 },
-  { time: "8pm", members: 52 },
-  { time: "10pm", members: 20 },
-];
-
-const churnAlerts = [
-  { name: "Carlos M.", lastVisit: "18 days ago", risk: "high", streak: 0 },
-  { name: "Ana García", lastVisit: "14 days ago", risk: "high", streak: 0 },
-  { name: "Pedro R.", lastVisit: "10 days ago", risk: "medium", streak: 2 },
-];
-
-export default function Dashboard() {
+/* ─── Progress ring ─── */
+function ProgressRing({
+  pct,
+  size = 72,
+  stroke = 5,
+  color = ACCENT,
+}: {
+  pct: number;
+  size?: number;
+  stroke?: number;
+  color?: string;
+}) {
+  const r = (size - stroke * 2) / 2;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (pct / 100) * circ;
+  const cx = size / 2;
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Gym Overview</h1>
-        <p style={{ color: "#64748b" }}>Sunday, March 1, 2026</p>
-      </div>
+    <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+      <circle cx={cx} cy={cx} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={stroke} />
+      <circle
+        cx={cx}
+        cy={cx}
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth={stroke}
+        strokeDasharray={circ}
+        strokeDashoffset={offset}
+        strokeLinecap="round"
+        style={{ transition: "stroke-dashoffset 0.6s ease" }}
+      />
+    </svg>
+  );
+}
 
-      {/* Stats grid */}
+/* ─── Stat card ─── */
+function StatCard({
+  label,
+  value,
+  sub,
+  icon: Icon,
+  iconColor,
+  extra,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  icon: React.ElementType;
+  iconColor: string;
+  extra?: React.ReactNode;
+}) {
+  return (
+    <div
+      className="rounded p-5 border flex flex-col gap-3"
+      style={{ backgroundColor: CARD, borderColor: BORDER }}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium uppercase tracking-wider" style={{ color: DIM }}>
+          {label}
+        </span>
+        <div className="p-2 rounded" style={{ backgroundColor: iconColor + "18" }}>
+          <Icon size={15} style={{ color: iconColor }} />
+        </div>
+      </div>
+      <div className="flex items-end justify-between">
+        <div>
+          <div className="text-3xl font-bold" style={{ color: TEXT }}>
+            {value}
+          </div>
+          <div className="text-xs mt-1" style={{ color: DIM }}>
+            {sub}
+          </div>
+        </div>
+        {extra}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Custom tooltip ─── */
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload?.length) {
+    return (
+      <div
+        className="px-3 py-2 rounded border text-xs"
+        style={{ backgroundColor: "#1e1e2e", borderColor: BORDER, color: TEXT }}
+      >
+        <div style={{ color: DIM }}>{label}</div>
+        <div className="font-bold mt-0.5" style={{ color: ACCENT }}>
+          {payload[0].value} personas
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
+/* ─── Component ─── */
+export default function Dashboard() {
+  const machPct = Math.round((mockStats.machinesBusy / mockStats.totalMachines) * 100);
+
+  return (
+    <div className="space-y-6 max-w-7xl">
+      {/* Subtitle */}
+      <p className="text-sm" style={{ color: DIM }}>
+        Domingo, 1 de marzo de 2026 — Vista en tiempo real
+      </p>
+
+      {/* Metric cards */}
       <div className="grid grid-cols-4 gap-4">
-        {stats.map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-xl p-5 border"
-            style={{ backgroundColor: CARD_BG, borderColor: BORDER }}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span style={{ color: "#64748b" }} className="text-sm">
-                {stat.label}
-              </span>
-              <div
-                className="p-2 rounded-lg"
-                style={{ backgroundColor: stat.color + "15" }}
-              >
-                <stat.icon size={16} style={{ color: stat.color }} />
-              </div>
-            </div>
-            <div className="text-2xl font-bold text-white">{stat.value}</div>
-            <div className="text-xs mt-1" style={{ color: stat.color }}>
-              {stat.delta}
+        <StatCard
+          label="Miembros activos hoy"
+          value={String(mockStats.activeToday)}
+          sub={`de ${mockStats.totalMembers} totales`}
+          icon={Users}
+          iconColor={ACCENT}
+        />
+
+        <div
+          className="rounded p-5 border flex flex-col gap-3"
+          style={{ backgroundColor: CARD, borderColor: BORDER }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider" style={{ color: DIM }}>
+              Máquinas ocupadas
+            </span>
+            <div className="p-2 rounded" style={{ backgroundColor: "#3b82f618" }}>
+              <Dumbbell size={15} style={{ color: "#3b82f6" }} />
             </div>
           </div>
-        ))}
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-3xl font-bold" style={{ color: TEXT }}>
+                {machPct}%
+              </div>
+              <div className="text-xs mt-1" style={{ color: DIM }}>
+                {mockStats.machinesBusy}/{mockStats.totalMachines} en uso
+              </div>
+            </div>
+            <div className="relative flex items-center justify-center" style={{ width: 72, height: 72 }}>
+              <ProgressRing pct={machPct} color="#3b82f6" />
+              <span
+                className="absolute text-sm font-bold"
+                style={{ color: "#3b82f6" }}
+              >
+                {machPct}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <StatCard
+          label="Retención del mes"
+          value={`${mockStats.retentionRate}%`}
+          sub="meta: 80%"
+          icon={Shield}
+          iconColor="#a855f7"
+        />
+
+        <StatCard
+          label="Alertas de churn"
+          value={String(mockStats.churnAlerts)}
+          sub="miembros en riesgo"
+          icon={AlertTriangle}
+          iconColor="#f59e0b"
+        />
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
-        {/* Activity chart */}
+      {/* Chart + Alert list */}
+      <div className="grid grid-cols-3 gap-5">
+        {/* Attendance BarChart */}
         <div
-          className="col-span-2 rounded-xl p-6 border"
-          style={{ backgroundColor: CARD_BG, borderColor: BORDER }}
+          className="col-span-2 rounded border p-6"
+          style={{ backgroundColor: CARD, borderColor: BORDER }}
         >
-          <h2 className="text-white font-semibold mb-4">Member Activity Today</h2>
+          <div className="mb-5">
+            <h2 className="text-sm font-semibold" style={{ color: TEXT }}>
+              Asistencia por hora — hoy
+            </h2>
+            <p className="text-xs mt-0.5" style={{ color: DIM }}>
+              Pico máximo a las 7pm
+            </p>
+          </div>
           <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={activityData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e1e2e" />
-              <XAxis dataKey="time" stroke="#64748b" fontSize={12} />
-              <YAxis stroke="#64748b" fontSize={12} />
-              <Tooltip
-                contentStyle={{ backgroundColor: "#1e1e2e", border: "none", borderRadius: 8 }}
-                labelStyle={{ color: "#e2e8f0" }}
+            <BarChart
+              data={mockStats.attendanceByHour}
+              barSize={28}
+              margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+              <XAxis
+                dataKey="hour"
+                stroke={DIM}
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
               />
-              <Line
-                type="monotone"
-                dataKey="members"
-                stroke={ACCENT}
-                strokeWidth={2}
-                dot={false}
-              />
-            </LineChart>
+              <YAxis stroke={DIM} fontSize={11} tickLine={false} axisLine={false} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+              <Bar dataKey="count" fill={ACCENT} radius={[3, 3, 0, 0]} />
+            </BarChart>
           </ResponsiveContainer>
         </div>
 
-        {/* Churn alerts */}
+        {/* Churn alerts list */}
         <div
-          className="rounded-xl p-6 border"
-          style={{ backgroundColor: CARD_BG, borderColor: BORDER }}
+          className="rounded border p-5 flex flex-col"
+          style={{ backgroundColor: CARD, borderColor: BORDER }}
         >
-          <h2 className="text-white font-semibold mb-4 flex items-center gap-2">
-            <TrendingDown size={16} style={{ color: "#f59e0b" }} />
-            Churn Alerts
-          </h2>
-          <div className="space-y-3">
-            {churnAlerts.map((alert) => (
+          <div className="flex items-center gap-2 mb-4">
+            <TrendingDown size={15} style={{ color: "#f59e0b" }} />
+            <h2 className="text-sm font-semibold" style={{ color: TEXT }}>
+              Sin visita +7 días
+            </h2>
+            <span
+              className="ml-auto text-xs font-bold px-1.5 py-0.5 rounded"
+              style={{ backgroundColor: "#f59e0b18", color: "#f59e0b" }}
+            >
+              {churnAlertList.length}
+            </span>
+          </div>
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+            {churnAlertList.map((a) => (
               <div
-                key={alert.name}
-                className="p-3 rounded-lg flex items-center justify-between"
+                key={a.email}
+                className="flex items-center justify-between p-2.5 rounded"
                 style={{ backgroundColor: "#0f0f14" }}
               >
-                <div>
-                  <div className="text-sm font-medium text-white">{alert.name}</div>
-                  <div className="text-xs" style={{ color: "#64748b" }}>
-                    {alert.lastVisit}
+                <div className="flex items-center gap-2">
+                  <div
+                    className="w-7 h-7 rounded flex items-center justify-center text-xs font-bold flex-shrink-0"
+                    style={{ backgroundColor: "#f59e0b18", color: "#f59e0b" }}
+                  >
+                    {a.name.charAt(0)}
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium" style={{ color: TEXT }}>
+                      {a.name}
+                    </div>
+                    <div className="text-xs" style={{ color: DIM }}>
+                      hace {a.lastVisit} días
+                    </div>
                   </div>
                 </div>
                 <span
-                  className="text-xs px-2 py-0.5 rounded-full font-medium"
-                  style={{
-                    backgroundColor: alert.risk === "high" ? "#ef444420" : "#f59e0b20",
-                    color: alert.risk === "high" ? "#ef4444" : "#f59e0b",
-                  }}
+                  className="text-xs font-bold"
+                  style={{ color: a.lastVisit >= 14 ? "#ef4444" : "#f59e0b" }}
                 >
-                  {alert.risk}
+                  {a.lastVisit}d
                 </span>
               </div>
             ))}
