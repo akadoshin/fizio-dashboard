@@ -1,18 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import {
-  Dumbbell,
-  Bike,
-  Activity,
-  Waves,
-  StretchHorizontal,
-  Zap,
-  RefreshCw,
+  Dumbbell, Bike, Activity, Waves, StretchHorizontal,
+  Zap, RefreshCw, ChevronDown, X,
 } from "lucide-react";
-
-const CARD = "#1a1a26";
-const BORDER = "rgba(255,255,255,0.06)";
-const DIM = "#5c5c78";
-const TEXT = "#e8e8f0";
 
 type Status = "LIBRE" | "OCUPADA" | "EN_COLA";
 
@@ -23,23 +13,23 @@ interface Machine {
   icon: React.ElementType;
   status: Status;
   user?: string;
-  usedSince?: number; // minutes ago
+  usedSince?: number;
   queue?: number;
 }
 
 const MACHINE_TEMPLATES: Omit<Machine, "status" | "user" | "usedSince" | "queue">[] = [
-  { id: 1, name: "Caminadora A1", type: "Cardio", icon: Activity },
-  { id: 2, name: "Caminadora A2", type: "Cardio", icon: Activity },
-  { id: 3, name: "Bicicleta B1", type: "Cardio", icon: Bike },
-  { id: 4, name: "Bicicleta B2", type: "Cardio", icon: Bike },
-  { id: 5, name: "Press Pecho", type: "Fuerza", icon: Dumbbell },
-  { id: 6, name: "Jalón al Pecho", type: "Fuerza", icon: Dumbbell },
-  { id: 7, name: "Prensa de Pierna", type: "Fuerza", icon: Dumbbell },
-  { id: 8, name: "Remo Machine", type: "Cardio", icon: Waves },
-  { id: 9, name: "Smith Machine", type: "Fuerza", icon: StretchHorizontal },
-  { id: 10, name: "Cable Cruce", type: "Funcional", icon: Zap },
-  { id: 11, name: "Elíptica E1", type: "Cardio", icon: Activity },
-  { id: 12, name: "Hip Thrust", type: "Fuerza", icon: Dumbbell },
+  { id: 1,  name: "Caminadora A1",   type: "Cardio",     icon: Activity },
+  { id: 2,  name: "Caminadora A2",   type: "Cardio",     icon: Activity },
+  { id: 3,  name: "Bicicleta B1",    type: "Cardio",     icon: Bike },
+  { id: 4,  name: "Bicicleta B2",    type: "Cardio",     icon: Bike },
+  { id: 5,  name: "Press Pecho",     type: "Fuerza",     icon: Dumbbell },
+  { id: 6,  name: "Jalón al Pecho",  type: "Fuerza",     icon: Dumbbell },
+  { id: 7,  name: "Prensa de Pierna",type: "Fuerza",     icon: Dumbbell },
+  { id: 8,  name: "Remo Machine",    type: "Cardio",     icon: Waves },
+  { id: 9,  name: "Smith Machine",   type: "Fuerza",     icon: StretchHorizontal },
+  { id: 10, name: "Cable Cruce",     type: "Funcional",  icon: Zap },
+  { id: 11, name: "Elíptica E1",     type: "Cardio",     icon: Activity },
+  { id: 12, name: "Hip Thrust",      type: "Fuerza",     icon: Dumbbell },
 ];
 
 const FAKE_USERS = [
@@ -67,30 +57,32 @@ function generateMachines(): Machine[] {
   });
 }
 
-const STATUS_CFG: Record<Status, { label: string; color: string; bg: string }> = {
-  LIBRE: { label: "LIBRE", color: "#00e5a0", bg: "#00e5a018" },
-  OCUPADA: { label: "OCUPADA", color: "#ef4444", bg: "#ef444418" },
-  EN_COLA: { label: "EN COLA", color: "#f59e0b", bg: "#f59e0b18" },
+interface ModalState {
+  machine: Machine;
+  mode: "start" | "queue";
+}
+
+const STATUS_LABEL: Record<Status, string> = {
+  LIBRE: "LIBRE",
+  OCUPADA: "OCUPADA",
+  EN_COLA: "EN COLA",
 };
 
 export default function Machines() {
   const [machines, setMachines] = useState<Machine[]>(generateMachines);
   const [filter, setFilter] = useState<Status | "TODAS">("TODAS");
   const [countdown, setCountdown] = useState(10);
+  const [modal, setModal] = useState<ModalState | null>(null);
 
   const refresh = useCallback(() => {
     setMachines(generateMachines());
     setCountdown(10);
   }, []);
 
-  /* auto-refresh every 10s */
   useEffect(() => {
     const timer = setInterval(() => {
       setCountdown((c) => {
-        if (c <= 1) {
-          setMachines(generateMachines());
-          return 10;
-        }
+        if (c <= 1) { setMachines(generateMachines()); return 10; }
         return c - 1;
       });
     }, 1000);
@@ -98,139 +90,227 @@ export default function Machines() {
   }, []);
 
   const counts = {
-    TODAS: machines.length,
-    LIBRE: machines.filter((m) => m.status === "LIBRE").length,
+    TODAS:   machines.length,
+    LIBRE:   machines.filter((m) => m.status === "LIBRE").length,
     OCUPADA: machines.filter((m) => m.status === "OCUPADA").length,
     EN_COLA: machines.filter((m) => m.status === "EN_COLA").length,
   };
 
   const filtered = filter === "TODAS" ? machines : machines.filter((m) => m.status === filter);
 
-  const filters: (Status | "TODAS")[] = ["TODAS", "LIBRE", "OCUPADA", "EN_COLA"];
+  function handleCardClick(m: Machine) {
+    if (m.status === "LIBRE")   setModal({ machine: m, mode: "start" });
+    if (m.status === "OCUPADA") setModal({ machine: m, mode: "queue" });
+  }
+
+  function confirmStart(id: number) {
+    setMachines((prev) =>
+      prev.map((x) => x.id === id ? { ...x, status: "OCUPADA", user: "Tú", usedSince: 0 } : x)
+    );
+    setModal(null);
+  }
+
+  function joinQueue(id: number) {
+    setMachines((prev) =>
+      prev.map((x) => x.id === id ? { ...x, queue: (x.queue ?? 0) + 1 } : x)
+    );
+    setModal(null);
+  }
 
   return (
     <div className="space-y-6 max-w-6xl">
-      {/* Header row */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm" style={{ color: DIM }}>
-          {machines.length} máquinas — actualiza en {countdown}s
-        </p>
+      {/* ── Page header ── */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-3">
+          {/* Gym dropdown (decorative) */}
+          <button
+            className="flex items-center gap-2 text-[13.5px] font-semibold px-3 py-2 rounded"
+            style={{
+              background: "var(--color-surface)",
+              border: "1px solid var(--color-border)",
+              color: "var(--color-text)",
+            }}
+          >
+            Gym FitnessDemo
+            <ChevronDown size={14} style={{ color: "var(--color-muted)" }} />
+          </button>
+
+          {/* Inline stats */}
+          <div className="flex items-center gap-1 text-[12px]">
+            <span style={{ color: "var(--color-accent)" }} className="font-semibold">
+              {counts.LIBRE} libres
+            </span>
+            <span style={{ color: "var(--color-muted)" }}> · </span>
+            <span style={{ color: "var(--color-danger)" }} className="font-semibold">
+              {counts.OCUPADA} ocupadas
+            </span>
+            <span style={{ color: "var(--color-muted)" }}> · </span>
+            <span style={{ color: "var(--color-warning)" }} className="font-semibold">
+              {counts.EN_COLA} en cola
+            </span>
+          </div>
+        </div>
+
+        {/* Refresh */}
         <button
           onClick={refresh}
-          className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded border transition-all hover:bg-white/5"
-          style={{ borderColor: BORDER, color: DIM }}
+          className="flex items-center gap-1.5 text-[12px] px-3 py-1.5 rounded transition-all hover:bg-white/5"
+          style={{ border: "1px solid var(--color-border)", color: "var(--color-muted)" }}
         >
-          <RefreshCw size={13} />
-          Actualizar ahora
+          <RefreshCw size={12} />
+          Actualizar · {countdown}s
         </button>
       </div>
 
-      {/* Summary pills */}
+      {/* ── Filter chips ── */}
       <div className="flex gap-2 flex-wrap">
-        {filters.map((f) => {
-          const cfg = f === "TODAS" ? null : STATUS_CFG[f as Status];
-          const active = filter === f;
-          return (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className="px-3 py-1.5 rounded text-xs font-semibold tracking-wide transition-all"
-              style={
-                active
-                  ? {
-                      backgroundColor: cfg?.color ?? "#00e5a0",
-                      color: "#0a0a0f",
-                    }
-                  : {
-                      backgroundColor: cfg?.bg ?? "rgba(255,255,255,0.05)",
-                      color: cfg?.color ?? TEXT,
-                      border: `1px solid ${BORDER}`,
-                    }
-              }
-            >
-              {f} ({counts[f as keyof typeof counts]})
-            </button>
-          );
-        })}
+        {(["TODAS", "LIBRE", "OCUPADA", "EN_COLA"] as const).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`chip${filter === f ? " active" : ""}`}
+          >
+            {f === "TODAS" ? "Todas" : STATUS_LABEL[f as Status]}
+            <span className="ml-1 opacity-60">({counts[f]})</span>
+          </button>
+        ))}
       </div>
 
-      {/* Machine grid */}
-      <div className="grid grid-cols-3 gap-4">
+      {/* ── Machine grid ── */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         {filtered.map((m) => {
-          const cfg = STATUS_CFG[m.status];
           const Icon = m.icon;
+          const statusClass =
+            m.status === "LIBRE" ? "libre"
+            : m.status === "OCUPADA" ? "ocupada"
+            : "en_cola";
+
           return (
             <div
               key={m.id}
-              className="rounded border p-4 flex flex-col gap-3 transition-all"
-              style={{ backgroundColor: CARD, borderColor: BORDER }}
+              className={`machine-card ${statusClass}`}
+              onClick={() => handleCardClick(m)}
             >
-              {/* Top row */}
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded" style={{ backgroundColor: cfg.bg }}>
-                    <Icon size={18} style={{ color: cfg.color }} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold" style={{ color: TEXT }}>
-                      {m.name}
-                    </div>
-                    <div className="text-xs" style={{ color: DIM }}>
-                      {m.type}
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className="text-xs font-bold px-2 py-0.5 rounded tracking-wide"
-                  style={{ backgroundColor: cfg.bg, color: cfg.color }}
+              {/* Icon */}
+              <div className="flex justify-center mb-4">
+                <div
+                  className="flex items-center justify-center rounded-xl"
+                  style={{
+                    width: 56, height: 56,
+                    background:
+                      m.status === "LIBRE"   ? "var(--color-accent-dim)" :
+                      m.status === "OCUPADA" ? "rgba(255,77,109,0.12)" :
+                                               "rgba(255,179,71,0.12)",
+                  }}
                 >
-                  {cfg.label}
+                  <Icon
+                    size={26}
+                    style={{
+                      color:
+                        m.status === "LIBRE"   ? "var(--color-accent)" :
+                        m.status === "OCUPADA" ? "var(--color-danger)" :
+                                                 "var(--color-warning)",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Name + type */}
+              <div className="text-center mb-3">
+                <div className="text-[13px] font-semibold" style={{ color: "var(--color-text)" }}>
+                  {m.name}
+                </div>
+                <div className="text-[11px] mt-0.5" style={{ color: "var(--color-muted)" }}>
+                  {m.type}
+                </div>
+              </div>
+
+              {/* Status badge */}
+              <div className="flex justify-center mb-3">
+                <span
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-full"
+                  style={{
+                    background:
+                      m.status === "LIBRE"   ? "rgba(0,229,160,0.12)" :
+                      m.status === "OCUPADA" ? "rgba(255,77,109,0.12)" :
+                                               "rgba(255,179,71,0.12)",
+                    color:
+                      m.status === "LIBRE"   ? "var(--color-accent)" :
+                      m.status === "OCUPADA" ? "var(--color-danger)" :
+                                               "var(--color-warning)",
+                  }}
+                >
+                  {STATUS_LABEL[m.status]}
                 </span>
               </div>
 
               {/* Detail */}
-              {m.status === "OCUPADA" && m.user && (
-                <div className="text-xs" style={{ color: DIM }}>
-                  <span style={{ color: "#9090a8" }}>👤 {m.user}</span>
-                  {" · "}
-                  <span>desde hace {m.usedSince} min</span>
-                </div>
-              )}
-              {m.status === "EN_COLA" && (
-                <div className="text-xs" style={{ color: DIM }}>
-                  <span style={{ color: "#f59e0b" }}>👤 {m.user}</span>
-                  {" · "}
-                  <span>{m.queue} persona{(m.queue ?? 0) > 1 ? "s" : ""} en cola</span>
-                </div>
-              )}
-              {m.status === "LIBRE" && (
-                <div className="text-xs" style={{ color: DIM }}>
-                  Disponible ahora
-                </div>
-              )}
-
-              {/* Liberar button */}
-              {m.status !== "LIBRE" && (
-                <button
-                  onClick={() => {
-                    setMachines((prev) =>
-                      prev.map((x) =>
-                        x.id === m.id
-                          ? { ...x, status: "LIBRE", user: undefined, usedSince: undefined, queue: undefined }
-                          : x
-                      )
-                    );
-                  }}
-                  className="text-xs px-3 py-1.5 rounded border transition-all hover:bg-white/5 self-start"
-                  style={{ borderColor: BORDER, color: "#9090a8" }}
-                >
-                  Liberar
-                </button>
-              )}
+              <div className="text-center text-[11px]" style={{ color: "var(--color-muted)" }}>
+                {m.status === "OCUPADA" && (
+                  <span>{m.user} · hace {m.usedSince}m</span>
+                )}
+                {m.status === "EN_COLA" && (
+                  <span style={{ color: "var(--color-warning)" }}>
+                    {m.queue} esperando
+                  </span>
+                )}
+                {m.status === "LIBRE" && (
+                  <span style={{ color: "var(--color-accent)" }}>Toca para usar →</span>
+                )}
+              </div>
             </div>
           );
         })}
       </div>
+
+      {/* ── Modal ── */}
+      {modal && (
+        <div className="modal-overlay" onClick={() => setModal(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h3 className="text-[15px] font-semibold" style={{ color: "var(--color-text)" }}>
+                  {modal.mode === "start"
+                    ? "¿Empezar sesión aquí?"
+                    : "Unirse a la cola"}
+                </h3>
+                <p className="text-[12px] mt-1" style={{ color: "var(--color-muted)" }}>
+                  {modal.machine.name} · {modal.machine.type}
+                </p>
+              </div>
+              <button className="btn-ghost p-1.5" onClick={() => setModal(null)}>
+                <X size={15} />
+              </button>
+            </div>
+
+            {modal.mode === "queue" && (
+              <div
+                className="text-[12.5px] px-4 py-3 rounded mb-4"
+                style={{ background: "rgba(255,77,109,0.08)", color: "var(--color-danger)" }}
+              >
+                Actualmente ocupada por <strong>{modal.machine.user}</strong>
+                {" · "}{modal.machine.queue ?? 0} persona{(modal.machine.queue ?? 0) !== 1 ? "s" : ""} antes en la cola
+              </div>
+            )}
+
+            <div className="flex gap-2 justify-end mt-2">
+              <button className="btn-ghost" onClick={() => setModal(null)}>
+                Cancelar
+              </button>
+              <button
+                className="btn-primary"
+                onClick={() =>
+                  modal.mode === "start"
+                    ? confirmStart(modal.machine.id)
+                    : joinQueue(modal.machine.id)
+                }
+              >
+                {modal.mode === "start" ? "Comenzar" : "Unirme a la cola"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

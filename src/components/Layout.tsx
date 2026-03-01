@@ -6,25 +6,25 @@ import {
   Settings,
   BarChart2,
   Bell,
-  LogOut,
   Building2,
+  LogOut,
 } from "lucide-react";
 import { useStore } from "../store/useStore";
 
 const navItems = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/machines", label: "Máquinas", icon: Dumbbell },
-  { to: "/members", label: "Miembros", icon: Users },
-  { to: "/analytics", label: "Analytics", icon: BarChart2 },
-  { to: "/settings", label: "Configuración", icon: Settings },
+  { to: "/dashboard",  label: "Dashboard",       icon: LayoutDashboard },
+  { to: "/machines",   label: "Máquinas",         icon: Dumbbell },
+  { to: "/members",    label: "Miembros",         icon: Users },
+  { to: "/analytics",  label: "Analytics",        icon: BarChart2 },
+  { to: "/settings",   label: "Configuración",    icon: Settings },
 ];
 
 const pageTitles: Record<string, string> = {
-  "/dashboard": "Dashboard",
-  "/machines": "Mapa de Máquinas",
-  "/members": "Gestión de Miembros",
-  "/analytics": "Analytics",
-  "/settings": "Configuración",
+  "/dashboard":  "Dashboard",
+  "/machines":   "Mapa de Máquinas",
+  "/members":    "Gestión de Miembros",
+  "/analytics":  "Analytics",
+  "/settings":   "Configuración",
 };
 
 export default function Layout() {
@@ -32,96 +32,105 @@ export default function Layout() {
   const { gymInfo, currentUser, notificationCount, clearNotifications } = useStore();
   const pageTitle = pageTitles[location.pathname] ?? "Fizio Admin";
 
+  const initials = currentUser.initials;
+
   return (
     <div
       className="flex h-screen overflow-hidden"
-      style={{ backgroundColor: "#0f0f14", color: "#e8e8f0" }}
+      style={{ backgroundColor: "var(--color-bg)", color: "var(--color-text)" }}
     >
-      {/* Sidebar */}
+      {/* ── Sidebar ── */}
       <aside
-        className="w-60 flex flex-col flex-shrink-0 border-r"
-        style={{ backgroundColor: "#12121a", borderColor: "rgba(255,255,255,0.06)" }}
+        className="flex flex-col flex-shrink-0"
+        style={{
+          width: 220,
+          backgroundColor: "var(--color-surface)",
+          borderRight: "1px solid var(--color-border)",
+        }}
       >
         {/* Logo */}
         <div
-          className="flex items-center gap-2 px-6 py-5 border-b"
-          style={{ borderColor: "rgba(255,255,255,0.06)" }}
+          className="flex items-center gap-2.5 px-5 py-5"
+          style={{ borderBottom: "1px solid var(--color-border)" }}
         >
-          <span className="text-2xl font-bold tracking-tight" style={{ color: "#e8e8f0" }}>
-            Fi<span style={{ color: "#00e5a0" }}>zio</span>
+          <span
+            className="text-xl tracking-tight"
+            style={{ fontWeight: 800, color: "var(--color-text)" }}
+          >
+            Fi<span style={{ color: "var(--color-accent)" }}>zio</span>
           </span>
           <span
-            className="text-xs px-1.5 py-0.5 rounded font-medium ml-1"
-            style={{ backgroundColor: "#00e5a020", color: "#00e5a0" }}
+            className="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+            style={{ backgroundColor: "var(--color-accent-dim)", color: "var(--color-accent)" }}
           >
             Admin
           </span>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
+        <nav className="flex-1 px-3 py-4 overflow-y-auto" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded text-sm font-medium transition-all duration-150 ${
-                  isActive ? "" : "hover:bg-white/5"
-                }`
-              }
-              style={({ isActive }) =>
-                isActive
-                  ? {
-                      backgroundColor: "#00e5a0",
-                      color: "#0a0a0f",
-                    }
-                  : { color: "#9090a8" }
-              }
+              className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
             >
-              <Icon size={17} />
+              <Icon size={16} />
               {label}
             </NavLink>
           ))}
         </nav>
 
-        {/* Footer — gym name + logout */}
+        {/* Bottom */}
         <div
-          className="px-4 py-4 border-t"
-          style={{ borderColor: "rgba(255,255,255,0.06)" }}
+          className="px-4 py-4"
+          style={{ borderTop: "1px solid var(--color-border)" }}
         >
-          <div className="flex items-center gap-2 mb-3">
-            <Building2 size={14} style={{ color: "#00e5a0" }} />
-            <div>
-              <div className="text-xs font-semibold" style={{ color: "#e8e8f0" }}>
+          <div className="flex items-center gap-2.5 mb-3">
+            <div
+              className="w-7 h-7 rounded flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: "var(--color-accent-dim)" }}
+            >
+              <Building2 size={13} style={{ color: "var(--color-accent)" }} />
+            </div>
+            <div className="min-w-0">
+              <div
+                className="text-xs font-semibold truncate"
+                style={{ color: "var(--color-text)" }}
+              >
                 {gymInfo.name}
               </div>
-              <div className="text-xs" style={{ color: "#5c5c78" }}>
+              <div className="text-[11px] truncate" style={{ color: "var(--color-muted)" }}>
                 {gymInfo.location}
               </div>
             </div>
           </div>
+
           <button
-            className="flex items-center gap-2 text-xs w-full px-2 py-1.5 rounded transition-all hover:bg-white/5"
-            style={{ color: "#5c5c78" }}
+            className="flex items-center gap-2 text-[11px] w-full px-2 py-1.5 rounded transition-all hover:bg-white/5"
+            style={{ color: "var(--color-muted)" }}
           >
-            <LogOut size={13} />
+            <LogOut size={12} />
             Cerrar sesión
           </button>
         </div>
       </aside>
 
-      {/* Main */}
+      {/* ── Main ── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
         <header
-          className="flex items-center justify-between px-8 border-b flex-shrink-0"
+          className="flex items-center justify-between px-8 flex-shrink-0"
           style={{
-            height: 60,
-            backgroundColor: "#12121a",
-            borderColor: "rgba(255,255,255,0.06)",
+            height: 56,
+            backgroundColor: "var(--color-surface)",
+            borderBottom: "1px solid var(--color-border)",
           }}
         >
-          <h1 className="text-base font-semibold" style={{ color: "#e8e8f0" }}>
+          <h1
+            className="text-[14px] font-semibold"
+            style={{ color: "var(--color-text)" }}
+          >
             {pageTitle}
           </h1>
 
@@ -131,28 +140,28 @@ export default function Layout() {
               onClick={clearNotifications}
               className="relative p-2 rounded transition-all hover:bg-white/5"
             >
-              <Bell size={17} style={{ color: "#9090a8" }} />
+              <Bell size={16} style={{ color: "var(--color-muted)" }} />
               {notificationCount > 0 && (
                 <span
-                  className="absolute top-1 right-1 text-xs font-bold min-w-[16px] h-4 flex items-center justify-center rounded-full px-0.5"
-                  style={{ backgroundColor: "#00e5a0", color: "#0a0a0f", fontSize: 10 }}
+                  className="absolute top-1 right-1 text-[9px] font-bold min-w-[14px] h-3.5 flex items-center justify-center rounded-full px-0.5"
+                  style={{ backgroundColor: "var(--color-accent)", color: "#0a0a0f" }}
                 >
                   {notificationCount}
                 </span>
               )}
             </button>
 
-            {/* Admin avatar */}
+            {/* Avatar + name */}
             <div className="flex items-center gap-2">
               <div
-                className="w-8 h-8 rounded flex items-center justify-center text-xs font-bold"
-                style={{ backgroundColor: "#00e5a020", color: "#00e5a0" }}
+                className="w-7 h-7 rounded flex items-center justify-center text-[11px] font-bold"
+                style={{ backgroundColor: "var(--color-accent-dim)", color: "var(--color-accent)" }}
               >
-                {currentUser.initials}
+                {initials}
               </div>
-              <div className="text-sm" style={{ color: "#9090a8" }}>
+              <span className="text-[13px]" style={{ color: "var(--color-muted)" }}>
                 {currentUser.name.split(" ")[0]}
-              </div>
+              </span>
             </div>
           </div>
         </header>
@@ -160,7 +169,7 @@ export default function Layout() {
         {/* Page content */}
         <main
           className="flex-1 overflow-auto p-8"
-          style={{ backgroundColor: "#0f0f14" }}
+          style={{ backgroundColor: "var(--color-bg)" }}
         >
           <Outlet />
         </main>
