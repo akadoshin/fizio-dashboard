@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, MessageSquare, ChevronUp, ChevronDown as ChevronDownIcon } from "lucide-react";
+import { Search, MessageSquare, ChevronUp, ChevronDown as ChevronDownIcon, UserPlus } from "lucide-react";
 
 type Risk = "ACTIVO" | "EN_RIESGO" | "INACTIVO";
 
@@ -39,64 +39,60 @@ const MEMBERS: Member[] = [
 ];
 
 /* ─── Helpers ─── */
-const AVATAR_COLORS = [
-  "#00e5a0","#3b82f6","#a855f7","#f59e0b",
-  "#ef4444","#06b6d4","#84cc16","#f97316","#ec4899","#6366f1",
-];
-function nameColor(n: string) {
-  let h = 0;
-  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) & 0xffffffff;
-  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
-}
 function nameInitials(n: string) {
   return n.split(" ").slice(0, 2).map((w) => w[0]).join("");
 }
+
 function lastAccessLabel(days: number) {
   if (days === 0) return "Hoy";
   if (days === 1) return "Ayer";
   return `Hace ${days}d`;
 }
 
-/** Returns a color interpolated green→yellow→red */
-function riskColor(score: number): string {
-  if (score < 40) return "var(--color-accent)";
-  if (score < 65) return "var(--color-warning)";
-  return "var(--color-danger)";
+/** Color of last visit cell based on recency */
+function lastVisitColor(days: number): string {
+  if (days <= 7)  return "var(--success)";
+  if (days <= 14) return "var(--text-secondary)";
+  if (days <= 21) return "var(--warning)";
+  return "var(--danger)";
 }
 
-type FilterTab = "todos" | "activos" | "en_riesgo" | "inactivos";
-type SortKey = "name" | "lastAccessDays" | "visitsThisMonth" | "riskScore" | "membership";
-type SortDir = "asc" | "desc";
-
-const TABS: { key: FilterTab; label: string; risk: Risk | null }[] = [
-  { key: "todos",     label: "Todos",    risk: null },
-  { key: "activos",   label: "Activos",  risk: "ACTIVO" },
-  { key: "en_riesgo", label: "En Riesgo",risk: "EN_RIESGO" },
-  { key: "inactivos", label: "Inactivos",risk: "INACTIVO" },
-];
+/** Color of risk bar fill */
+function riskColor(score: number): string {
+  if (score < 40) return "var(--success)";
+  if (score < 65) return "var(--warning)";
+  return "var(--danger)";
+}
 
 const MEMBERSHIP_BADGE: Record<string, { bg: string; color: string }> = {
-  Premium:  { bg: "rgba(168,85,247,0.12)", color: "#a855f7" },
-  Estándar: { bg: "rgba(59,130,246,0.12)", color: "#3b82f6" },
-  Básico:   { bg: "rgba(255,255,255,0.06)", color: "#9090a8" },
+  Premium:  { bg: "rgba(168,85,247,0.12)",   color: "#a855f7" },
+  Estándar: { bg: "rgba(96,165,250,0.12)",   color: "var(--info)" },
+  Básico:   { bg: "var(--neutral-bg)",        color: "var(--neutral)" },
 };
+
+type FilterTab = "todos" | "activos" | "en_riesgo" | "inactivos";
+type SortKey   = "name" | "lastAccessDays" | "visitsThisMonth" | "riskScore" | "membership";
+type SortDir   = "asc" | "desc";
+
+const TABS: { key: FilterTab; label: string; risk: Risk | null }[] = [
+  { key: "todos",     label: "Todos",      risk: null },
+  { key: "activos",   label: "Activos",    risk: "ACTIVO" },
+  { key: "en_riesgo", label: "En Riesgo",  risk: "EN_RIESGO" },
+  { key: "inactivos", label: "Inactivos",  risk: "INACTIVO" },
+];
 
 function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
   if (col !== sortKey) {
-    return (
-      <span style={{ opacity: 0.25, marginLeft: 4 }}>
-        <ChevronDownIcon size={12} />
-      </span>
-    );
+    return <span style={{ opacity: 0.25, marginLeft: 4 }}><ChevronDownIcon size={12} /></span>;
   }
   return sortDir === "asc"
-    ? <ChevronUp size={12} style={{ marginLeft: 4, color: "var(--color-accent)" }} />
-    : <ChevronDownIcon size={12} style={{ marginLeft: 4, color: "var(--color-accent)" }} />;
+    ? <ChevronUp    size={12} style={{ marginLeft: 4, color: "var(--brand)" }} />
+    : <ChevronDownIcon size={12} style={{ marginLeft: 4, color: "var(--brand)" }} />;
 }
 
 export default function Members() {
-  const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<FilterTab>("todos");
+  const [search, setSearch]   = useState("");
+  const [tab, setTab]         = useState<FilterTab>("todos");
   const [sortKey, setSortKey] = useState<SortKey>("riskScore");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
@@ -106,7 +102,7 @@ export default function Members() {
     .filter((m) => {
       const q = search.toLowerCase();
       const matchSearch = m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q);
-      const matchTab = activeRisk === null || m.risk === activeRisk;
+      const matchTab    = activeRisk === null || m.risk === activeRisk;
       return matchSearch && matchTab;
     })
     .sort((a, b) => {
@@ -115,25 +111,18 @@ export default function Members() {
       if (typeof av === "string") av = av.toLowerCase();
       if (typeof bv === "string") bv = bv.toLowerCase();
       if (av < bv) return sortDir === "asc" ? -1 : 1;
-      if (av > bv) return sortDir === "asc" ? 1 : -1;
+      if (av > bv) return sortDir === "asc" ?  1 : -1;
       return 0;
     });
 
   function handleSort(key: SortKey) {
-    if (key === sortKey) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortKey(key);
-      setSortDir("asc");
-    }
+    if (key === sortKey) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortKey(key); setSortDir("asc"); }
   }
 
   function ThCell({ label, col }: { label: string; col: SortKey }) {
     return (
-      <th
-        onClick={() => handleSort(col)}
-        style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
-      >
+      <th onClick={() => handleSort(col)}>
         <span style={{ display: "inline-flex", alignItems: "center" }}>
           {label}
           <SortIcon col={col} sortKey={sortKey} sortDir={sortDir} />
@@ -144,16 +133,23 @@ export default function Members() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, height: "100%" }}>
-      {/* subtitle + count */}
-      <p className="text-[13px] flex-shrink-0" style={{ color: "var(--color-muted)" }}>
-        {MEMBERS.length} miembros registrados
-      </p>
+
+      {/* ── Page header row ── */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+        <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
+          {MEMBERS.length} miembros registrados
+        </p>
+        <button className="btn btn-primary btn-sm">
+          <UserPlus size={14} />
+          Agregar miembro
+        </button>
+      </div>
 
       {/* ── Filters row ── */}
-      <div className="flex items-center gap-3 flex-wrap flex-shrink-0">
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", flexShrink: 0 }}>
         {/* Search */}
         <div className="search-input-wrap">
-          <Search size={14} style={{ color: "var(--color-muted)", flexShrink: 0 }} />
+          <Search size={14} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
           <input
             type="text"
             placeholder="Buscar por nombre o email..."
@@ -163,11 +159,9 @@ export default function Members() {
         </div>
 
         {/* Chip filters */}
-        <div className="flex gap-1.5">
+        <div style={{ display: "flex", gap: 6 }}>
           {TABS.map(({ key, label, risk }) => {
-            const count = risk === null
-              ? MEMBERS.length
-              : MEMBERS.filter((m) => m.risk === risk).length;
+            const count = risk === null ? MEMBERS.length : MEMBERS.filter((m) => m.risk === risk).length;
             return (
               <button
                 key={key}
@@ -175,115 +169,103 @@ export default function Members() {
                 className={`chip${tab === key ? " active" : ""}`}
               >
                 {label}
-                <span className="ml-1 opacity-50">{count}</span>
+                <span style={{ marginLeft: 4, opacity: 0.5 }}>{count}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Result count */}
-        <span className="text-[12px] ml-auto" style={{ color: "var(--color-muted)" }}>
-          Mostrando <strong style={{ color: "var(--color-text)" }}>{filtered.length}</strong> de {MEMBERS.length} miembros
+        <span style={{ fontSize: 12, marginLeft: "auto", color: "var(--text-secondary)" }}>
+          Mostrando <strong style={{ color: "var(--text-primary)" }}>{filtered.length}</strong> de {MEMBERS.length}
         </span>
       </div>
 
-      {/* ── Table — scrollable, fills remaining space ── */}
+      {/* ── Table ── */}
       <div
         style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: "auto",
-          borderRadius: 12,
-          background: "var(--color-surface)",
-          border: "1px solid var(--color-border)",
+          flex: 1, minHeight: 0, overflowY: "auto",
+          borderRadius: "var(--r-lg)",
+          background: "var(--bg-card)",
+          border: "1px solid var(--border)",
         }}
       >
         <table className="data-table">
           <thead>
             <tr>
-              <ThCell label="Miembro" col="name" />
-              <ThCell label="Membresía" col="membership" />
+              <ThCell label="Miembro"       col="name" />
+              <ThCell label="Membresía"     col="membership" />
               <ThCell label="Última visita" col="lastAccessDays" />
               <ThCell label="Visitas / mes" col="visitsThisMonth" />
-              <ThCell label="Risk Score" col="riskScore" />
+              <ThCell label="Riesgo"        col="riskScore" />
               <th>Acción</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((m) => {
-              const color = nameColor(m.name);
-              const ini = nameInitials(m.name);
+              const ini  = nameInitials(m.name);
               const risk = riskColor(m.riskScore);
-              const mem = MEMBERSHIP_BADGE[m.membership] ?? MEMBERSHIP_BADGE["Básico"];
+              const mem  = MEMBERSHIP_BADGE[m.membership] ?? MEMBERSHIP_BADGE["Básico"];
 
               return (
                 <tr key={m.id}>
                   {/* Avatar + name */}
                   <td>
-                    <div className="flex items-center gap-3">
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      {/* Brand-colored avatar — consistent, no random colors */}
                       <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0"
-                        style={{ background: color + "22", color }}
+                        className="avatar avatar-brand"
+                        style={{ width: 32, height: 32, borderRadius: 8, fontSize: 11 }}
                       >
                         {ini}
                       </div>
                       <div>
-                        <div className="font-medium text-[13.5px]" style={{ color: "var(--color-text)" }}>
+                        <div style={{ fontWeight: 500, fontSize: 13.5, color: "var(--text-primary)" }}>
                           {m.name}
                         </div>
-                        <div className="text-[11px] mt-0.5" style={{ color: "var(--color-muted)" }}>
+                        <div style={{ fontSize: 11, marginTop: 1, color: "var(--text-secondary)" }}>
                           {m.email}
                         </div>
                       </div>
                     </div>
                   </td>
 
-                  {/* Membership */}
+                  {/* Membership badge */}
                   <td>
                     <span
-                      className="text-[11px] font-semibold px-2 py-0.5 rounded"
+                      className="badge"
                       style={{ background: mem.bg, color: mem.color }}
                     >
                       {m.membership}
                     </span>
                   </td>
 
-                  {/* Last visit */}
+                  {/* Last visit — color based on days */}
                   <td>
-                    <span
-                      className="text-[12.5px]"
-                      style={{
-                        color: m.lastAccessDays === 0
-                          ? "var(--color-accent)"
-                          : m.lastAccessDays > 7
-                          ? "var(--color-danger)"
-                          : "var(--color-muted)",
-                      }}
-                    >
+                    <span style={{ fontSize: 12.5, color: lastVisitColor(m.lastAccessDays) }}>
                       {lastAccessLabel(m.lastAccessDays)}
                     </span>
                   </td>
 
-                  {/* Visits */}
+                  {/* Visits this month */}
                   <td>
-                    <span className="text-[13px] font-semibold" style={{ color: "var(--color-text)" }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
                       {m.visitsThisMonth}
                     </span>
-                    <span className="text-[11px] ml-1" style={{ color: "var(--color-muted)" }}>
-                      visitas
+                    <span style={{ fontSize: 11, marginLeft: 4, color: "var(--text-secondary)" }}>
+                      {m.visitsThisMonth === 1 ? "visita" : "visitas"}
                     </span>
                   </td>
 
                   {/* Risk score */}
                   <td>
-                    <div className="flex items-center gap-2">
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <div className="risk-bar-track">
                         <div
                           className="risk-bar-fill"
                           style={{ width: `${m.riskScore}%`, background: risk }}
                         />
                       </div>
-                      <span className="text-[12px] font-semibold w-8" style={{ color: risk }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, width: 32, color: risk }}>
                         {m.riskScore}%
                       </span>
                     </div>
@@ -295,13 +277,10 @@ export default function Members() {
                       href={`https://wa.me/${m.phone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(m.name.split(" ")[0])}%2C%20te%20escribimos%20desde%20Fizio.`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 w-fit px-2.5 py-1.5 rounded text-[12px] font-medium transition-all hover:bg-white/5"
-                      style={{
-                        border: "1px solid var(--color-border)",
-                        color: "var(--color-muted)",
-                      }}
+                      className="btn btn-ghost btn-xs"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 4, textDecoration: "none" }}
                     >
-                      <MessageSquare size={12} />
+                      <MessageSquare size={11} />
                       Contactar
                     </a>
                   </td>
@@ -313,8 +292,7 @@ export default function Members() {
               <tr>
                 <td
                   colSpan={6}
-                  className="text-center py-12 text-[13px]"
-                  style={{ color: "var(--color-muted)" }}
+                  style={{ textAlign: "center", padding: "48px 0", fontSize: 13, color: "var(--text-secondary)" }}
                 >
                   No se encontraron miembros
                 </td>

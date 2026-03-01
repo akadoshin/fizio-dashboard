@@ -6,171 +6,232 @@ import {
   Settings,
   BarChart2,
   Bell,
-  Building2,
   LogOut,
 } from "lucide-react";
 import { useStore } from "../store/useStore";
 
 const navItems = [
-  { to: "/dashboard",  label: "Dashboard",       icon: LayoutDashboard },
-  { to: "/machines",   label: "Máquinas",         icon: Dumbbell },
-  { to: "/members",    label: "Miembros",         icon: Users },
-  { to: "/analytics",  label: "Analytics",        icon: BarChart2 },
-  { to: "/settings",   label: "Configuración",    icon: Settings },
+  { to: "/dashboard", label: "Dashboard",      icon: LayoutDashboard },
+  { to: "/machines",  label: "Máquinas",        icon: Dumbbell },
+  { to: "/members",   label: "Miembros",        icon: Users },
+  { to: "/analytics", label: "Analytics",       icon: BarChart2 },
+  { to: "/settings",  label: "Configuración",   icon: Settings },
 ];
 
-const pageTitles: Record<string, string> = {
-  "/dashboard":  "Dashboard",
-  "/machines":   "Mapa de Máquinas",
-  "/members":    "Gestión de Miembros",
-  "/analytics":  "Analytics",
-  "/settings":   "Configuración",
+const pageTitles: Record<string, { title: string; sub: string }> = {
+  "/dashboard":  { title: "Dashboard",             sub: "Vista general en tiempo real" },
+  "/machines":   { title: "Mapa de Máquinas",      sub: "Estado actual del equipo" },
+  "/members":    { title: "Gestión de Miembros",   sub: "Todos los miembros registrados" },
+  "/analytics":  { title: "Analytics",             sub: "Métricas y tendencias" },
+  "/settings":   { title: "Configuración",         sub: "Preferencias del gimnasio" },
 };
 
 export default function Layout() {
   const location = useLocation();
   const { gymInfo, currentUser, notificationCount, clearNotifications } = useStore();
-  const pageTitle = pageTitles[location.pathname] ?? "Fizio Admin";
-
+  const page = pageTitles[location.pathname] ?? { title: "Fizio", sub: "" };
   const initials = currentUser.initials;
 
   return (
     <div
-      className="flex h-screen overflow-hidden"
-      style={{ backgroundColor: "var(--color-bg)", color: "var(--color-text)" }}
+      style={{
+        display: "flex",
+        height: "100vh",
+        overflow: "hidden",
+        backgroundColor: "var(--bg)",
+        color: "var(--text-primary)",
+      }}
     >
-      {/* ── Sidebar ── */}
+      {/* ─── Sidebar ─── */}
       <aside
-        className="flex flex-col flex-shrink-0"
         style={{
-          width: 220,
-          backgroundColor: "var(--color-surface)",
-          borderRight: "1px solid var(--color-border)",
+          width: 224,
+          flexShrink: 0,
+          backgroundColor: "var(--bg-card)",
+          borderRight: "1px solid var(--border)",
+          display: "flex",
+          flexDirection: "column",
         }}
       >
         {/* Logo */}
         <div
-          className="flex items-center gap-2.5 px-5 py-5"
-          style={{ borderBottom: "1px solid var(--color-border)" }}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "20px 20px 18px",
+            borderBottom: "1px solid var(--border)",
+          }}
         >
-          <span
-            className="text-xl tracking-tight"
-            style={{ fontWeight: 800, color: "var(--color-text)" }}
-          >
-            Fi<span style={{ color: "var(--color-accent)" }}>zio</span>
+          <span style={{ fontWeight: 800, fontSize: 20, letterSpacing: "-0.5px", color: "var(--text-primary)" }}>
+            Fi<span style={{ color: "var(--brand)" }}>zio</span>
           </span>
-          <span
-            className="text-[10px] font-semibold px-1.5 py-0.5 rounded"
-            style={{ backgroundColor: "var(--color-accent-dim)", color: "var(--color-accent)" }}
-          >
-            Admin
+          <span style={{
+            fontSize: "var(--text-xs)", fontWeight: 600,
+            padding: "2px 6px", borderRadius: "var(--r-sm)",
+            background: "var(--neutral-bg)", color: "var(--neutral)",
+            marginLeft: 2,
+          }}>
+            Pro
           </span>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-4 overflow-y-auto" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <nav
+          style={{
+            flex: 1,
+            padding: "12px 10px",
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+          }}
+        >
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
             >
-              <Icon size={16} />
+              <Icon size={18} strokeWidth={1.5} />
               {label}
             </NavLink>
           ))}
         </nav>
 
-        {/* Bottom */}
-        <div
-          className="px-4 py-4"
-          style={{ borderTop: "1px solid var(--color-border)" }}
-        >
-          <div className="flex items-center gap-2.5 mb-3">
-            <div
-              className="w-7 h-7 rounded flex items-center justify-center flex-shrink-0"
-              style={{ backgroundColor: "var(--color-accent-dim)" }}
-            >
-              <Building2 size={13} style={{ color: "var(--color-accent)" }} />
-            </div>
-            <div className="min-w-0">
-              <div
-                className="text-xs font-semibold truncate"
-                style={{ color: "var(--color-text)" }}
-              >
-                {gymInfo.name}
-              </div>
-              <div className="text-[11px] truncate" style={{ color: "var(--color-muted)" }}>
-                {gymInfo.location}
-              </div>
-            </div>
-          </div>
+        {/* Divider before footer */}
+        <div className="divider" style={{ margin: "0 10px" }} />
 
+        {/* Gym footer */}
+        <div style={{ padding: "12px 16px 6px" }}>
+          <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)", marginBottom: 2, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+            Gimnasio
+          </p>
+          <p style={{
+            fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--text-primary)",
+            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          }}>
+            {gymInfo.name}
+          </p>
+          <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
+            {gymInfo.location}
+          </p>
+        </div>
+
+        {/* Logout */}
+        <div style={{ padding: "8px 10px 12px" }}>
           <button
-            className="flex items-center gap-2 text-[11px] w-full px-2 py-1.5 rounded transition-all hover:bg-white/5"
-            style={{ color: "var(--color-muted)" }}
+            style={{
+              display: "flex", alignItems: "center", gap: 8,
+              width: "100%", padding: "7px 10px", borderRadius: "var(--r-md)",
+              background: "transparent", border: "none", cursor: "pointer",
+              fontSize: "var(--text-xs)", color: "var(--text-secondary)",
+              transition: "background 0.15s, color 0.15s",
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = "var(--bg-hover)";
+              (e.currentTarget as HTMLButtonElement).style.color = "var(--text-primary)";
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLButtonElement).style.background = "transparent";
+              (e.currentTarget as HTMLButtonElement).style.color = "var(--text-secondary)";
+            }}
           >
-            <LogOut size={12} />
+            <LogOut size={14} strokeWidth={1.5} />
             Cerrar sesión
           </button>
         </div>
       </aside>
 
-      {/* ── Main ── */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      {/* ─── Main area ─── */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden" }}>
+
         {/* Header */}
         <header
-          className="flex items-center justify-between px-8 flex-shrink-0"
           style={{
-            height: 56,
-            backgroundColor: "var(--color-surface)",
-            borderBottom: "1px solid var(--color-border)",
+            height: 60,
+            flexShrink: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "0 32px",
+            backgroundColor: "var(--bg-card)",
+            borderBottom: "1px solid var(--border)",
           }}
         >
-          <h1
-            className="text-[14px] font-semibold"
-            style={{ color: "var(--color-text)" }}
-          >
-            {pageTitle}
-          </h1>
+          {/* Page title */}
+          <div>
+            <h1 style={{ fontSize: "var(--text-lg)", fontWeight: 600, color: "var(--text-primary)", lineHeight: 1.2 }}>
+              {page.title}
+            </h1>
+            {page.sub && (
+              <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)", marginTop: 1 }}>
+                {page.sub}
+              </p>
+            )}
+          </div>
 
-          <div className="flex items-center gap-3">
-            {/* Notifications */}
+          {/* Right controls */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {/* Notification bell */}
             <button
               onClick={clearNotifications}
-              className="relative p-2 rounded transition-all hover:bg-white/5"
+              style={{
+                position: "relative", padding: 8, borderRadius: "var(--r-md)",
+                background: "transparent", border: "1px solid var(--border)",
+                cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+                transition: "background 0.15s",
+              }}
+              onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = "var(--bg-hover)"}
+              onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = "transparent"}
             >
-              <Bell size={16} style={{ color: "var(--color-muted)" }} />
+              <Bell size={16} strokeWidth={1.5} style={{ color: "var(--text-secondary)" }} />
               {notificationCount > 0 && (
                 <span
-                  className="absolute top-1 right-1 text-[9px] font-bold min-w-[14px] h-3.5 flex items-center justify-center rounded-full px-0.5"
-                  style={{ backgroundColor: "var(--color-accent)", color: "#0a0a0f" }}
+                  style={{
+                    position: "absolute", top: 4, right: 4,
+                    fontSize: 9, fontWeight: 700,
+                    minWidth: 14, height: 14,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    borderRadius: "50%", padding: "0 2px",
+                    backgroundColor: "var(--danger)", color: "#fff",
+                  }}
                 >
                   {notificationCount}
                 </span>
               )}
             </button>
 
-            {/* Avatar + name */}
-            <div className="flex items-center gap-2">
+            {/* User chip */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <div
-                className="w-7 h-7 rounded flex items-center justify-center text-[11px] font-bold"
-                style={{ backgroundColor: "var(--color-accent-dim)", color: "var(--color-accent)" }}
+                className="avatar avatar-brand"
+                style={{ width: 30, height: 30, fontSize: 11 }}
               >
                 {initials}
               </div>
-              <span className="text-[13px]" style={{ color: "var(--color-muted)" }}>
-                {currentUser.name.split(" ")[0]}
-              </span>
+              <div style={{ minWidth: 0 }}>
+                <div style={{
+                  fontSize: "var(--text-sm)", fontWeight: 500, color: "var(--text-primary)",
+                  maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                }}>
+                  {currentUser.name}
+                </div>
+                <div style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
+                  {currentUser.role}
+                </div>
+              </div>
             </div>
           </div>
         </header>
 
         {/* Page content */}
         <main
-          className="flex-1 overflow-hidden p-8"
           style={{
-            backgroundColor: "var(--color-bg)",
+            flex: 1,
+            overflow: "hidden",
+            padding: 28,
+            backgroundColor: "var(--bg)",
             display: "flex",
             flexDirection: "column",
           }}

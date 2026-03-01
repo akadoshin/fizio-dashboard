@@ -11,88 +11,46 @@ import {
 } from "recharts";
 import { useState } from "react";
 
-/* ─── Mock data ─── */
-const mockStats = {
-  activeToday: 47,
-  totalMembers: 213,
-  machinesBusy: 8,
-  totalMachines: 15,
-  churnAlerts: 12,
-  attendanceByHour: [
-    { hour: "6am", count: 12 },
-    { hour: "7am", count: 28 },
-    { hour: "8am", count: 35 },
-    { hour: "9am", count: 30 },
-    { hour: "12pm", count: 41 },
-    { hour: "1pm", count: 38 },
-    { hour: "5pm", count: 29 },
-    { hour: "6pm", count: 47 },
-    { hour: "7pm", count: 52 },
-    { hour: "8pm", count: 43 },
-    { hour: "9pm", count: 21 },
-  ],
-};
+/* ─── Attendance data — todas las horas ─── */
+const attendance = [
+  { h: "6am",  n: 12 }, { h: "7am",  n: 28 }, { h: "8am",  n: 35 },
+  { h: "9am",  n: 29 }, { h: "10am", n: 18 }, { h: "11am", n: 22 },
+  { h: "12pm", n: 41 }, { h: "1pm",  n: 38 }, { h: "2pm",  n: 20 },
+  { h: "3pm",  n: 15 }, { h: "4pm",  n: 24 }, { h: "5pm",  n: 29 },
+  { h: "6pm",  n: 47 }, { h: "7pm",  n: 52 }, { h: "8pm",  n: 43 },
+  { h: "9pm",  n: 21 },
+];
 
 const churnAlertList = [
-  { name: "Carlos Mendoza",  lastVisit: 21, phone: "+573001234567" },
-  { name: "Patricia Soto",   lastVisit: 18, phone: "+573006789013" },
-  { name: "Roberto Luna",    lastVisit: 15, phone: "+573005678902" },
-  { name: "Valeria Torres",  lastVisit: 14, phone: "+573000123456" },
-  { name: "Andrés Blanco",   lastVisit: 12, phone: "+573001234568" },
-  { name: "Carolina Ríos",   lastVisit: 10, phone: "+573002345679" },
+  { name: "Carlos Mendoza", lastVisit: 21, phone: "+573001234567" },
+  { name: "Patricia Soto",  lastVisit: 18, phone: "+573006789013" },
+  { name: "Roberto Luna",   lastVisit: 15, phone: "+573005678902" },
+  { name: "Valeria Torres", lastVisit: 14, phone: "+573000123456" },
+  { name: "Andrés Blanco",  lastVisit: 12, phone: "+573001234568" },
+  { name: "Carolina Ríos",  lastVisit: 10, phone: "+573002345679" },
 ];
 
-/* ─── Avatar colors ─── */
-const AVATAR_COLORS = [
-  "#00e5a0", "#3b82f6", "#a855f7", "#f59e0b",
-  "#ef4444", "#06b6d4", "#84cc16", "#f97316",
-];
-function nameColor(n: string) {
-  let h = 0;
-  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) & 0xffffffff;
-  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
-}
 function initials(n: string) {
   return n.split(" ").slice(0, 2).map((w) => w[0]).join("");
 }
 
-/* ─── Progress ring ─── */
-function ProgressRing({ pct, size = 56, stroke = 4 }: { pct: number; size?: number; stroke?: number }) {
-  const r = (size - stroke * 2) / 2;
-  const circ = 2 * Math.PI * r;
-  const offset = circ - (pct / 100) * circ;
-  const cx = size / 2;
-  return (
-    <svg width={size} height={size} style={{ transform: "rotate(-90deg)", flexShrink: 0 }}>
-      <circle cx={cx} cy={cx} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={stroke} />
-      <circle
-        cx={cx} cy={cx} r={r} fill="none"
-        stroke="var(--color-accent)"
-        strokeWidth={stroke}
-        strokeDasharray={circ}
-        strokeDashoffset={offset}
-        strokeLinecap="round"
-        style={{ transition: "stroke-dashoffset 0.6s ease" }}
-      />
-    </svg>
-  );
-}
-
-/* ─── Custom bar tooltip ─── */
+/* ─── Custom tooltip ─── */
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload?.length) {
     return (
       <div
-        className="px-3 py-2 rounded text-xs"
         style={{
-          background: "#1a1a2e",
-          border: "1px solid var(--color-border)",
-          color: "var(--color-text)",
+          background: "var(--bg-raised)",
+          border: "1px solid var(--border)",
+          borderRadius: "var(--r-md)",
+          padding: "8px 12px",
+          fontSize: 12,
+          color: "var(--text-primary)",
           boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
         }}
       >
-        <div style={{ color: "var(--color-muted)" }}>{label}</div>
-        <div className="font-bold mt-0.5" style={{ color: "var(--color-accent)" }}>
+        <div style={{ color: "var(--text-secondary)", marginBottom: 2 }}>{label}</div>
+        <div style={{ fontWeight: 700, color: "var(--brand)" }}>
           {payload[0].value} personas
         </div>
       </div>
@@ -101,133 +59,103 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-/* ─── Stat card ─── */
-interface StatCardProps {
-  label: string;
-  value: React.ReactNode;
-  sub: string;
+/* ─── Unified KPI card ─── */
+interface KpiCardProps {
   icon: React.ElementType;
-  delta?: { text: string; up: boolean };
-  extra?: React.ReactNode;
+  iconBg: string;
+  iconColor: string;
+  value: string;
+  label: string;
+  deltaText: string;
+  deltaDir: "up" | "down" | "neutral";
+  subtext: string;
 }
 
-function StatCard({ label, value, sub, icon: Icon, delta, extra }: StatCardProps) {
+function KpiCard({ icon: Icon, iconBg, iconColor, value, label, deltaText, deltaDir, subtext }: KpiCardProps) {
   return (
-    <div className="stat-card flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div className="icon-box">
-          <Icon size={16} style={{ color: "var(--color-accent)" }} />
+    <div className="kpi-card">
+      {/* Top row: icon + delta */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div className="kpi-icon-wrap" style={{ background: iconBg }}>
+          <Icon size={18} color={iconColor} />
         </div>
-        {delta && (
-          <span
-            className="text-[11px] font-semibold"
-            style={{ color: delta.up ? "var(--color-accent)" : "var(--color-danger)" }}
-          >
-            {delta.up ? "↑" : "↓"} {delta.text}
-          </span>
-        )}
+        <span className={`kpi-delta ${deltaDir}`}>{deltaText}</span>
       </div>
-      <div className="flex items-end justify-between">
-        <div>
-          <div
-            className="font-bold leading-none"
-            style={{ fontSize: "2rem", color: "var(--color-text)" }}
-          >
-            {value}
-          </div>
-          <div className="text-xs mt-1.5" style={{ color: "var(--color-muted)" }}>
-            {label}
-          </div>
-          <div className="text-[11px] mt-0.5" style={{ color: "var(--color-muted)", opacity: 0.7 }}>
-            {sub}
-          </div>
-        </div>
-        {extra}
+
+      {/* Value + label */}
+      <div>
+        <div className="kpi-value">{value}</div>
+        <div className="kpi-label" style={{ marginTop: 4 }}>{label}</div>
       </div>
+
+      {/* Divider */}
+      <div className="divider" />
+
+      {/* Subtext */}
+      <div style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>{subtext}</div>
     </div>
   );
 }
 
-/* ─── Component ─── */
+/* ─── Dashboard ─── */
 export default function Dashboard() {
-  const machPct = Math.round((mockStats.machinesBusy / mockStats.totalMachines) * 100);
-  const activePct = Math.round((mockStats.activeToday / mockStats.totalMembers) * 100);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, height: "100%" }}>
-      {/* Subtitle */}
-      <p className="text-[13px] flex-shrink-0" style={{ color: "var(--color-muted)" }}>
-        Domingo, 1 de marzo de 2026 — Vista en tiempo real
-      </p>
 
-      {/* ── Stat cards grid ── */}
+      {/* ── KPI Cards grid ── */}
       <div
-        className="flex-shrink-0"
-        style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4, 1fr)",
+          gap: 16,
+          flexShrink: 0,
+        }}
       >
-        {/* Total miembros */}
-        <StatCard
+        <KpiCard
           icon={Users}
+          iconBg="var(--brand-dim)"
+          iconColor="var(--brand)"
           value="213"
-          label="Total miembros"
-          sub="+ 8 este mes"
-          delta={{ text: "8 este mes", up: true }}
+          label="TOTAL MIEMBROS"
+          deltaText="↑ +8 este mes"
+          deltaDir="up"
+          subtext="8 nuevos este mes"
         />
-
-        {/* Activos hoy */}
-        <StatCard
+        <KpiCard
           icon={Activity}
-          value={`${mockStats.activeToday}`}
-          label="Activos hoy"
-          sub={`de ${mockStats.totalMembers} totales`}
-          delta={{ text: "vs ayer +3", up: true }}
-          extra={
-            <div className="flex flex-col gap-1.5 w-20 flex-shrink-0">
-              <div className="text-[11px] text-right" style={{ color: "var(--color-muted)" }}>
-                {activePct}%
-              </div>
-              <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${activePct}%`, background: "var(--color-accent)" }}
-                />
-              </div>
-            </div>
-          }
+          iconBg="rgba(96,165,250,0.1)"
+          iconColor="var(--info)"
+          value="47"
+          label="ACTIVOS HOY"
+          deltaText="↑ +3 vs ayer"
+          deltaDir="up"
+          subtext="22% del total"
         />
-
-        {/* Ocupación máquinas */}
-        <StatCard
+        <KpiCard
           icon={Dumbbell}
-          value={`${mockStats.machinesBusy}/${mockStats.totalMachines}`}
-          label="Ocupación máquinas"
-          sub={`${machPct}% en uso`}
-          delta={{ text: "2 vs ayer", up: false }}
-          extra={
-            <div className="relative flex items-center justify-center" style={{ width: 56, height: 56 }}>
-              <ProgressRing pct={machPct} />
-              <span
-                className="absolute text-[10px] font-bold"
-                style={{ color: "var(--color-accent)" }}
-              >
-                {machPct}%
-              </span>
-            </div>
-          }
+          iconBg="var(--neutral-bg)"
+          iconColor="var(--neutral)"
+          value="53%"
+          label="OCUPACIÓN MÁQUINAS"
+          deltaText="8 de 15"
+          deltaDir="neutral"
+          subtext="8 máquinas en uso ahora"
         />
-
-        {/* Churn alerts */}
-        <StatCard
+        <KpiCard
           icon={AlertTriangle}
-          value={String(mockStats.churnAlerts)}
-          label="Alertas de churn"
-          sub="miembros en riesgo"
-          delta={{ text: "3 nuevos", up: false }}
+          iconBg="var(--danger-bg)"
+          iconColor="var(--danger)"
+          value="12"
+          label="EN RIESGO DE CANCELAR"
+          deltaText="↑ 3 nuevos"
+          deltaDir="down"
+          subtext="Llevan +7 días sin venir"
         />
       </div>
 
-      {/* ── Chart + Churn list — fills remaining space ── */}
+      {/* ── Chart + Churn list ── */}
       <div
         style={{
           display: "grid",
@@ -237,29 +165,36 @@ export default function Dashboard() {
           minHeight: 0,
         }}
       >
-        {/* Attendance BarChart */}
+        {/* Attendance chart */}
         <div className="card" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-          <div className="flex items-start justify-between mb-5 flex-shrink-0">
+          {/* Card header */}
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20, flexShrink: 0 }}>
             <div>
-              <h2 className="text-[14px] font-semibold" style={{ color: "var(--color-text)" }}>
+              <h2 style={{ fontSize: "var(--text-md)", fontWeight: 600, color: "var(--text-primary)" }}>
                 Asistencia por hora
               </h2>
-              <p className="text-[12px] mt-0.5" style={{ color: "var(--color-muted)" }}>
+              <p style={{ fontSize: 12, marginTop: 2, color: "var(--text-secondary)" }}>
                 Hoy · pico máximo a las 7pm
               </p>
             </div>
-            <span
-              className="text-[11px] font-medium px-2.5 py-1 rounded"
-              style={{ background: "var(--color-accent-dim)", color: "var(--color-accent)" }}
-            >
+            {/* En vivo badge — inside card header */}
+            <span className="badge badge-success">
+              <span style={{
+                width: 6, height: 6, borderRadius: "50%",
+                background: "var(--success)",
+                display: "inline-block",
+                animation: "pulse-dot 1.4s ease-in-out infinite",
+              }} />
               En vivo
             </span>
           </div>
+
+          {/* Chart */}
           <div style={{ flex: 1, minHeight: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
-                data={mockStats.attendanceByHour}
-                barSize={24}
+                data={attendance}
+                barSize={18}
                 margin={{ top: 0, right: 4, left: -24, bottom: 0 }}
               >
                 <CartesianGrid
@@ -268,14 +203,14 @@ export default function Dashboard() {
                   stroke="rgba(255,255,255,0.04)"
                 />
                 <XAxis
-                  dataKey="hour"
-                  stroke="var(--color-muted)"
+                  dataKey="h"
+                  stroke="var(--text-secondary)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
                 />
                 <YAxis
-                  stroke="var(--color-muted)"
+                  stroke="var(--text-secondary)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
@@ -285,15 +220,19 @@ export default function Dashboard() {
                   cursor={{ fill: "rgba(255,255,255,0.03)" }}
                 />
                 <Bar
-                  dataKey="count"
+                  dataKey="n"
                   radius={[4, 4, 0, 0]}
-                  onMouseEnter={(_, index) => setHoveredBar(index)}
+                  onMouseEnter={(_: any, index: number) => setHoveredBar(index)}
                   onMouseLeave={() => setHoveredBar(null)}
                 >
-                  {mockStats.attendanceByHour.map((_, index) => (
+                  {attendance.map((_, index) => (
                     <Cell
                       key={index}
-                      fill={hoveredBar === index ? "var(--color-accent)" : "#1e2a3a"}
+                      fill={
+                        hoveredBar === index
+                          ? "var(--brand)"
+                          : "rgba(0,229,160,0.18)"
+                      }
                     />
                   ))}
                 </Bar>
@@ -302,42 +241,44 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Churn alerts list */}
+        {/* Churn alert list */}
         <div className="card" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-          <div className="flex items-center gap-2 mb-4 flex-shrink-0">
-            <h2 className="text-[14px] font-semibold" style={{ color: "var(--color-text)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16, flexShrink: 0 }}>
+            <h2 style={{ fontSize: "var(--text-md)", fontWeight: 600, color: "var(--text-primary)" }}>
               En riesgo de cancelar
             </h2>
-            <span
-              className="ml-auto text-[11px] font-bold px-2 py-0.5 rounded badge-red"
-            >
+            <span className="badge badge-danger" style={{ marginLeft: "auto" }}>
               {churnAlertList.length}
             </span>
           </div>
 
           <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
             {churnAlertList.map((a) => {
-              const color = nameColor(a.name);
               const ini = initials(a.name);
               const isUrgent = a.lastVisit >= 14;
               return (
                 <div
                   key={a.name}
-                  className="flex items-center justify-between px-3 py-2.5 rounded card-hover"
-                  style={{ background: "var(--color-bg)" }}
+                  className="card-hover"
+                  style={{
+                    display: "flex", alignItems: "center", justifyContent: "space-between",
+                    padding: "10px 12px", borderRadius: "var(--r-md)",
+                    background: "var(--bg)", border: "1px solid var(--border)",
+                  }}
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    {/* Avatar — brand color, consistent */}
                     <div
-                      className="w-7 h-7 rounded flex items-center justify-center text-[11px] font-bold flex-shrink-0"
-                      style={{ background: color + "22", color }}
+                      className="avatar avatar-brand"
+                      style={{ width: 28, height: 28, fontSize: 10 }}
                     >
                       {ini}
                     </div>
                     <div>
-                      <div className="text-[12.5px] font-medium" style={{ color: "var(--color-text)" }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 500, color: "var(--text-primary)" }}>
                         {a.name}
                       </div>
-                      <div className="text-[11px]" style={{ color: "var(--color-muted)" }}>
+                      <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                         hace {a.lastVisit} días
                       </div>
                     </div>
@@ -346,11 +287,7 @@ export default function Dashboard() {
                     href={`https://wa.me/${a.phone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(a.name.split(" ")[0])}%2C%20te%20extra%C3%B1amos%20en%20el%20gym.`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] font-medium px-2 py-1 rounded transition-all flex-shrink-0"
-                    style={{
-                      background: isUrgent ? "rgba(255,77,109,0.1)" : "rgba(255,179,71,0.1)",
-                      color: isUrgent ? "var(--color-danger)" : "var(--color-warning)",
-                    }}
+                    className={`btn btn-xs ${isUrgent ? "btn-danger-ghost" : "btn-ghost"}`}
                     onClick={(e) => e.stopPropagation()}
                   >
                     Contactar
@@ -362,8 +299,11 @@ export default function Dashboard() {
 
           <a
             href="/members"
-            className="mt-4 text-[12px] font-medium text-center block flex-shrink-0"
-            style={{ color: "var(--color-accent)" }}
+            style={{
+              marginTop: 16, fontSize: 12, fontWeight: 500,
+              textAlign: "center", display: "block", flexShrink: 0,
+              color: "var(--brand)", textDecoration: "none",
+            }}
           >
             Ver todos →
           </a>
