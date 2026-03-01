@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Fizio Favicon -->
+  <rect width="32" height="32" rx="8" fill="#0f0f1a"/>
+  <text x="5" y="24" font-family="Inter, sans-serif" font-size="22" font-weight="800" fill="#00e5a0">F</text>
+  <polyline points="16,18 18,18 19,13 21,23 23,18 25,18"
+    stroke="#00e5a0" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
